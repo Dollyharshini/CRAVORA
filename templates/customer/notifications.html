@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Notifications | CRAVORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+        <div>
+            <h1>Notifications</h1>
+            <p>Order confirmations and status updates ({{ aws_status.sns_mode }}).</p>
+        </div>
+        {% if notifications %}
+            <form method="POST" action="{{ url_for('customer_mark_all_notifications_read') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary btn-sm">Mark All as Read</button>
+            </form>
+        {% endif %}
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        {% if notifications %}
+            <div style="display:flex;flex-direction:column;gap:14px;">
+                {% for n in notifications %}
+                    <article class="card" style="{{ 'border-left:4px solid var(--orange);' if not n.is_read else 'opacity:0.82;' }}">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+                            <div>
+                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                                    <strong>{{ n.title }}</strong>
+                                    {% if not n.is_read %}
+                                        <span class="status-badge">New</span>
+                                    {% endif %}
+                                    <span style="font-size:11px;color:var(--text-muted);background:var(--cream);padding:2px 8px;border-radius:999px;">
+                                        {{ n.channel }}
+                                    </span>
+                                </div>
+                                <p style="font-size:13.5px;color:var(--charcoal-muted);margin-bottom:6px;">{{ n.message }}</p>
+                                <small style="color:var(--text-muted);">{{ n.created_at[:19].replace('T', ' ') }} UTC</small>
+                            </div>
+                            <div style="display:flex;gap:8px;align-items:center;">
+                                {% if n.order_id %}
+                                    <a href="{{ url_for('customer_order_detail', order_id=n.order_id) }}" class="btn btn-outline btn-sm">View Order</a>
+                                {% endif %}
+                                {% if not n.is_read %}
+                                    <form method="POST" action="{{ url_for('customer_mark_notification_read', notification_id=n.notification_id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-soft btn-sm">Mark Read</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="icon">🔔</div>
+                <h3>No notifications yet</h3>
+                <p>Order confirmations and delivery alerts will appear here.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

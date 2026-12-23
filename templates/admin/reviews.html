@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Reviews | CRAVORA Admin{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow" style="color:#FDBA74;">CRAVORA Admin Console</span>
+        <h1>Customer Reviews</h1>
+        <p>Verified ratings and feedback from delivered orders.</p>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_restaurants') }}">Restaurants</a>
+            <a href="{{ url_for('admin_foods') }}">Food Items</a>
+            <a href="{{ url_for('admin_orders') }}">Orders</a>
+            <a href="{{ url_for('admin_customers') }}">Customers</a>
+            <a href="{{ url_for('admin_notifications') }}">Notifications</a>
+            <a href="{{ url_for('admin_reviews') }}" class="active">Reviews</a>
+        </div>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Customer</th><th>Restaurant</th><th>Rating</th><th>Comment</th><th>Date</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in reviews %}
+                        <tr>
+                            <td><strong>{{ r.customer_name }}</strong></td>
+                            <td>{{ r.restaurant_name or r.restaurant_id }}</td>
+                            <td style="color:var(--orange);white-space:nowrap;">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</td>
+                            <td>{{ r.comment }}</td>
+                            <td style="font-size:12px;color:var(--text-muted);">{{ r.created_at[:19].replace('T', ' ') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--text-muted);">No customer reviews yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Order Management | CRAVORA Admin{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow" style="color:#FDBA74;">CRAVORA Admin Console</span>
+        <h1>Order Management</h1>
+        <p>Track all platform orders and update statuses (triggers AWS SNS notifications).</p>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_restaurants') }}">Restaurants</a>
+            <a href="{{ url_for('admin_foods') }}">Food Items</a>
+            <a href="{{ url_for('admin_orders') }}" class="active">Orders</a>
+            <a href="{{ url_for('admin_customers') }}">Customers</a>
+            <a href="{{ url_for('admin_notifications') }}">Notifications</a>
+            <a href="{{ url_for('admin_reviews') }}">Reviews</a>
+        </div>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="chip-row">
+            {% for st in ('all', 'Placed', 'Accepted', 'Preparing', 'Out for Delivery', 'Delivered', 'Rejected') %}
+                <a href="{{ url_for('admin_orders', status=st) }}" class="chip {{ 'active' if status_filter == st else '' }}">
+                    {{ 'All Orders' if st == 'all' else st }}
+                </a>
+            {% endfor %}
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Restaurant</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Update Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in orders %}
+                        <tr>
+                            <td>
+                                <strong>{{ o.order_id }}</strong>
+                                <div style="font-size:11px;color:var(--text-muted);">{{ o.created_at[:16].replace('T', ' ') }}</div>
+                            </td>
+                            <td>
+                                {{ o.customer_name or o.customer_id }}
+                                <div style="font-size:11.5px;color:var(--text-muted);max-width:200px;">{{ o.delivery_address }}</div>
+                            </td>
+                            <td>{{ o.restaurant_name or o.restaurant_id }}</td>
+                            <td style="font-size:12.5px;">
+                                {% for item in o["items"] %}
+                                    <div>{{ item.name }} × {{ item.quantity }}</div>
+                                {% endfor %}
+                            </td>
+                            <td><strong>₹{{ "%.2f"|format(o.total_amount) }}</strong></td>
+                            <td><span class="status-badge {{ o.status }}">{{ o.status }}</span></td>
+                            <td>
+                                {% if o.allowed_next_statuses %}
+                                    <form method="POST" action="{{ url_for('admin_update_order_status', order_id=o.order_id) }}" style="display:flex;gap:6px;align-items:center;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="status" class="form-control" style="padding:7px 10px;font-size:12.5px;min-width:130px;" required>
+                                            {% for nxt in o.allowed_next_statuses %}
+                                                <option value="{{ nxt }}">{{ nxt }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-primary btn-sm">Set</button>
+                                    </form>
+                                {% else %}
+                                    <small style="color:var(--text-muted);">Completed</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted);">No orders match this filter.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

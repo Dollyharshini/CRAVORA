@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} | CRAVORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px;">
+        <div style="max-width:680px;">
+            <a href="{{ url_for('restaurants_list') }}" style="color:#FDBA74;font-size:13px;font-weight:600;display:inline-block;margin-bottom:10px;">
+                ← Back to Restaurants
+            </a>
+            <h1>{{ restaurant.name }}</h1>
+            <p>{{ restaurant.description or 'Freshly prepared dishes delivered hot to your doorstep.' }}</p>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:#E7E5E4;">
+                <span>🍽️ {{ restaurant.cuisine or 'Indian' }}</span>
+                <span>•</span>
+                <span>📍 {{ restaurant.address or 'City Center' }}</span>
+                <span>•</span>
+                <span>⏱ {{ restaurant.delivery_time or '25-35 min' }}</span>
+                {% if restaurant.is_pure_veg %}
+                    <span class="veg-badge veg"><span class="veg-dot"></span> Pure Veg</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);color:#fff;text-align:center;min-width:170px;">
+            <div style="font-size:28px;font-weight:800;color:#FDBA74;">
+                ★ {{ "%.1f"|format(rating.average_rating if rating.total_reviews > 0 else (restaurant.rating or 4.5)) }}
+            </div>
+            <div style="font-size:12px;color:#D6D3D1;">
+                {% if rating.total_reviews > 0 %}
+                    {{ rating.total_reviews }} verified review{{ '' if rating.total_reviews == 1 else 's' }}
+                {% else %}
+                    Restaurant Rating
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <!-- Menu search & dietary filter -->
+        <div class="filter-bar">
+            <input type="text" id="menu-search" placeholder="Search dishes in {{ restaurant.name }}..." oninput="filterMenuCards()">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="chip active" data-diet="all" onclick="setDietFilter('all', this)">All Items</button>
+                <button type="button" class="chip" data-diet="veg" onclick="setDietFilter('veg', this)">🟢 Veg Only</button>
+                <button type="button" class="chip" data-diet="nonveg" onclick="setDietFilter('nonveg', this)">🔴 Non-Veg</button>
+            </div>
+        </div>
+
+        <h2 style="font-size:22px;margin-bottom:20px;">Menu ({{ menu_items|length }} items)</h2>
+
+        {% if menu_items %}
+            <div class="food-grid food-grid-3" id="restaurant-menu-grid">
+                {% for item in menu_items %}
+                    <article
+                        class="food-card js-menu-card"
+                        data-name="{{ item.name|lower }} {{ (item.description or '')|lower }}"
+                        data-diet="{{ 'veg' if item.is_veg else 'nonveg' }}"
+                    >
+                        <div class="food-media">
+                            {% if item.image %}
+                                <img
+                                    src="{{ item.image }}"
+                                    alt="{{ item.name }}"
+                                    loading="lazy"
+                                    onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                                >
+                            {% endif %}
+                            <div class="food-fallback" {% if item.image %}style="display:none;"{% endif %}>
+                                <span>🍽️</span>
+                                <small>CRAVORA</small>
+                            </div>
+                        </div>
+                        <div class="food-body">
+                            <div class="food-top-row">
+                                <span class="veg-badge {{ 'veg' if item.is_veg else 'nonveg' }}">
+                                    <span class="veg-dot"></span> {{ 'Veg' if item.is_veg else 'Non-Veg' }}
+                                </span>
+                                <span style="font-size:11.5px;color:var(--text-muted);">{{ item.category or 'Main Course' }}</span>
+                            </div>
+                            <h3>{{ item.name }}</h3>
+                            <p class="desc">{{ item.description or 'Freshly prepared with authentic spices.' }}</p>
+                            <div class="food-bottom">
+                                <span class="price">₹{{ "%.2f"|format(item.price) }}</span>
+                                {% if item.available %}
+                                    <button type="button" class="btn btn-primary btn-sm js-add-cart" data-item-id="{{ item.item_id }}">
+                                        Add +
+                                    </button>
+                                {% else %}
+                                    <span class="unavailable-pill">Unavailable</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="icon">🍽️</div>
+                <h3>Menu coming soon</h3>
+                <p>This restaurant hasn't added dishes yet. Check back shortly!</p>
+            </div>
+        {% endif %}
+
+        <!-- Reviews -->
+        <div class="two-col" style="margin-top:52px;">
+            <section class="card">
+                <h2>Customer Reviews ({{ reviews|length }})</h2>
+                {% if reviews %}
+                    {% for rev in reviews %}
+                        <div style="padding:16px 0;border-bottom:1px solid var(--border);">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px;">
+                                <strong>{{ rev.customer_name }}</strong>
+                                <span style="color:var(--orange);font-size:15px;">{{ "★" * rev.rating }}{{ "☆" * (5 - rev.rating) }}</span>
+                            </div>
+                            <p style="font-size:13.5px;color:var(--charcoal-muted);">{{ rev.comment }}</p>
+                            <small style="color:var(--text-muted);">{{ rev.created_at[:19].replace('T', ' ') }}</small>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color:var(--text-muted);font-size:14px;">No reviews yet. Order from {{ restaurant.name }} and share your experience!</p>
+                {% endif %}
+            </section>
+
+            <section class="card">
+                <h3>Write a Review</h3>
+                {% if session.get('user_role') != 'customer' %}
+                    <p style="color:var(--text-muted);font-size:14px;">
+                        <a href="{{ url_for('customer_login') }}" style="color:var(--orange);font-weight:600;">Sign in as a customer</a>
+                        to review restaurants after your order is delivered.
+                    </p>
+                {% elif not can_review %}
+                    <p style="color:var(--text-muted);font-size:14px;">
+                        Verified reviews are unlocked once you have a <strong>Delivered</strong> order from {{ restaurant.name }}.
+                    </p>
+                {% else %}
+                    <form method="POST" action="{{ url_for('customer_submit_review', restaurant_id=restaurant.restaurant_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group">
+                            <label for="rating">Your Rating</label>
+                            <select id="rating" name="rating" class="form-control" required>
+                                <option value="">Select stars...</option>
+                                <option value="5">★★★★★ — Excellent</option>
+                                <option value="4">★★★★☆ — Very Good</option>
+                                <option value="3">★★★☆☆ — Good</option>
+                                <option value="2">★★☆☆☆ — Fair</option>
+                                <option value="1">★☆☆☆☆ — Poor</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="comment">Your Review</label>
+                            <textarea id="comment" name="comment" class="form-control" rows="4" maxlength="1000" placeholder="How was the food quality and delivery?" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Publish Review</button>
+                    </form>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentDiet = "all";
+    function setDietFilter(diet, btn) {
+        currentDiet = diet;
+        document.querySelectorAll("[data-diet]").forEach(el => {
+            if (el.tagName === "BUTTON") el.classList.remove("active");
+        });
+        btn.classList.add("active");
+        filterMenuCards();
+    }
+    function filterMenuCards() {
+        const q = (document.getElementById("menu-search")?.value || "").trim().toLowerCase();
+        document.querySelectorAll(".js-menu-card").forEach(card => {
+            const matchText = card.dataset.name.includes(q);
+            const matchDiet = currentDiet === "all" || card.dataset.diet === currentDiet;
+            card.style.display = (matchText && matchDiet) ? "" : "none";
+        });
+    }
+</script>
+{% endblock %}

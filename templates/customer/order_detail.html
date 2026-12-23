@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_id }} | CRAVORA{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+        <div>
+            <a href="{{ url_for('customer_orders') }}" style="color:#FDBA74;font-size:13px;font-weight:600;display:inline-block;margin-bottom:8px;">
+                ← Back to My Orders
+            </a>
+            <h1>Order {{ order.order_id }}</h1>
+            <p>{{ order.restaurant_name }} · Placed {{ order.created_at[:19].replace('T', ' ') }} UTC</p>
+        </div>
+        <span class="status-badge {{ order.status }}" id="order-status-badge" style="font-size:14px;padding:8px 18px;">
+            {{ order.status }}
+        </span>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        {% if order.status != 'Rejected' %}
+            <div class="card" style="margin-bottom:24px;">
+                <h3 style="margin-bottom:8px;">Order Progress</h3>
+                {% set current_idx = status_flow.index(order.status) if order.status in status_flow else 0 %}
+                <div class="timeline" id="order-timeline">
+                    {% for step in status_flow %}
+                        {% set idx = loop.index0 %}
+                        <div class="timeline-step {{ 'done' if idx < current_idx else ('current' if idx == current_idx else '') }}" data-step="{{ step }}">
+                            <div class="timeline-dot">{{ '✓' if idx < current_idx else loop.index }}</div>
+                            <small>{{ step }}</small>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-error" style="margin-bottom:24px;">
+                This order was rejected by the restaurant. You were not charged on this demo checkout.
+            </div>
+        {% endif %}
+
+        <div class="two-col">
+            <section class="card">
+                <h2>Items Ordered</h2>
+                {% for item in order["items"] %}
+                    <div class="summary-row" style="border-bottom:1px solid var(--border);padding:12px 0;">
+                        <span><strong>{{ item.name }}</strong> × {{ item.quantity }}</span>
+                        <strong>₹{{ "%.2f"|format(item.subtotal) }}</strong>
+                    </div>
+                {% endfor %}
+
+                <div style="margin-top:14px;">
+                    <div class="summary-row"><span>Subtotal</span><span>₹{{ "%.2f"|format(order.subtotal or order.total_amount) }}</span></div>
+                    <div class="summary-row"><span>Delivery Fee</span><span>{{ 'FREE' if (order.delivery_fee or 0) == 0 else '₹' ~ '%.2f'|format(order.delivery_fee) }}</span></div>
+                    <div class="summary-row"><span>Taxes</span><span>₹{{ "%.2f"|format(order.tax_amount or 0) }}</span></div>
+                    {% if (order.discount_amount or 0) > 0 %}
+                        <div class="summary-row discount"><span>Discount ({{ order.promo_code }})</span><span>−₹{{ "%.2f"|format(order.discount_amount) }}</span></div>
+                    {% endif %}
+                    <div class="summary-total">
+                        <span>Total Amount</span>
+                        <span>₹{{ "%.2f"|format(order.total_amount) }}</span>
+                    </div>
+                </div>
+            </section>
+
+            <aside style="display:flex;flex-direction:column;gap:20px;">
+                <div class="card">
+                    <h3>Delivery Details</h3>
+                    <p style="font-size:13.5px;color:var(--charcoal-muted);margin-bottom:14px;">
+                        <strong>Address:</strong><br>{{ order.delivery_address }}
+                    </p>
+                    <div id="partner-info" style="font-size:13.5px;color:var(--charcoal-muted);">
+                        {% if order.delivery_partner_name %}
+                            <div><strong>Delivery Partner:</strong> {{ order.delivery_partner_name }}</div>
+                            <div><strong>Contact:</strong> {{ order.delivery_partner_phone }}</div>
+                            <div><strong>ETA:</strong> {{ order.estimated_delivery_time }}</div>
+                        {% else %}
+                            <span>Delivery partner details will appear once assigned.</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if order.status == 'Out for Delivery' %}
+                    <div class="card">
+                        <h3>Live Delivery Map</h3>
+                        <div id="live-map" style="height:240px;border-radius:12px;border:1px solid var(--border);margin-top:8px;"></div>
+                        <small id="map-hint" style="display:block;margin-top:8px;color:var(--text-muted);">
+                            Waiting for delivery partner GPS updates...
+                        </small>
+                    </div>
+                {% endif %}
+
+                {% if order.status == 'Delivered' %}
+                    <a href="{{ url_for('customer_restaurant_details', restaurant_id=order.restaurant_id) }}" class="btn btn-primary btn-block">
+                        Rate &amp; Review {{ order.restaurant_name }} →
+                    </a>
+                {% endif %}
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const ORDER_ID = {{ order.order_id|tojson }};
+    const STATUS = {{ order.status|tojson }};
+    const FLOW = {{ status_flow|tojson }};
+    let mapInstance = null, marker = null;
+
+    function updateMap(lat, lng, updatedAt) {
+        const el = document.getElementById("live-map");
+        if (!el || lat === null || lng === null) return;
+        const la = Number(lat), ln = Number(lng);
+        if (!Number.isFinite(la) || !Number.isFinite(ln)) return;
+
+        if (!mapInstance) {
+            mapInstance = L.map(el).setView([la, ln], 15);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap"
+            }).addTo(mapInstance);
+            marker = L.marker([la, ln]).addTo(mapInstance).bindPopup("Delivery Partner").openPopup();
+        } else {
+            marker.setLatLng([la, ln]);
+            mapInstance.setView([la, ln]);
+        }
+        const hint = document.getElementById("map-hint");
+        if (hint && updatedAt) hint.textContent = "Last updated: " + updatedAt;
+    }
+
+    async function pollOrder() {
+        try {
+            const resp = await fetch(`/customer/orders/${encodeURIComponent(ORDER_ID)}/tracking`, {
+                headers: { "Accept": "application/json" }
+            });
+            if (!resp.ok) return;
+            const d = await resp.json();
+
+            const badge = document.getElementById("order-status-badge");
+            if (badge) {
+                badge.textContent = d.status;
+                badge.className = "status-badge " + d.status;
+            }
+            const idx = FLOW.indexOf(d.status);
+            if (idx >= 0) {
+                document.querySelectorAll("#order-timeline .timeline-step").forEach((el, i) => {
+                    el.classList.toggle("done", i < idx);
+                    el.classList.toggle("current", i === idx);
+                });
+            }
+            if (d.delivery_partner_name) {
+                const pi = document.getElementById("partner-info");
+                if (pi) {
+                    pi.innerHTML = "";
+                    [["Delivery Partner", d.delivery_partner_name], ["Contact", d.delivery_partner_phone], ["ETA", d.estimated_delivery_time]]
+                        .forEach(([label, val]) => {
+                            const div = document.createElement("div");
+                            const strong = document.createElement("strong");
+                            strong.textContent = label + ": ";
+                            div.appendChild(strong);
+                            div.appendChild(document.createTextNode(val || ""));
+                            pi.appendChild(div);
+                        });
+                }
+            }
+            updateMap(d.delivery_latitude, d.delivery_longitude, d.location_updated_at);
+        } catch {}
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const initLat = {{ order.delivery_latitude|tojson }};
+        const initLng = {{ order.delivery_longitude|tojson }};
+        const initTime = {{ order.location_updated_at|tojson }};
+        updateMap(initLat, initLng, initTime);
+        if (["Placed", "Accepted", "Preparing", "Out for Delivery"].includes(STATUS)) {
+            setInterval(pollOrder, 10000);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}CRAVORA | Next-Gen Online Food Delivery{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="container navbar-inner">
+            <a href="{{ url_for('home') }}" class="brand">
+                <span class="brand-mark">🔥</span>
+                <span>CRA<span class="accent">VORA</span></span>
+            </a>
+
+            <nav class="nav-links" aria-label="Main navigation">
+                <a href="{{ url_for('home') }}" class="{{ 'active' if request.endpoint == 'home' else '' }}">Home</a>
+                <a href="{{ url_for('restaurants_list') }}" class="{{ 'active' if request.endpoint in ('restaurants_list', 'customer_restaurant_details') else '' }}">Restaurants</a>
+                {% if session.get('user_role') == 'customer' %}
+                    <a href="{{ url_for('customer_orders') }}" class="{{ 'active' if request.endpoint in ('customer_orders', 'customer_order_detail') else '' }}">My Orders</a>
+                    <a href="{{ url_for('customer_profile') }}" class="{{ 'active' if request.endpoint == 'customer_profile' else '' }}">Profile</a>
+                {% elif session.get('user_role') == 'restaurant' %}
+                    <a href="{{ url_for('restaurant_dashboard') }}">Partner Dashboard</a>
+                    <a href="{{ url_for('restaurant_orders') }}">Incoming Orders</a>
+                {% elif session.get('user_role') == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a>
+                    <a href="{{ url_for('admin_restaurants') }}">Manage Restaurants</a>
+                {% endif %}
+            </nav>
+
+            <div class="nav-actions">
+                {% if session.get('user_role') == 'customer' %}
+                    <a href="{{ url_for('customer_notifications') }}" class="nav-pill" title="Notifications">
+                        🔔 {% if nav_unread_notifications > 0 %}<span class="nav-badge">{{ nav_unread_notifications }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('customer_cart') }}" class="nav-pill">
+                        🛒 Cart <span class="nav-badge" data-cart-badge>{{ nav_cart_count }}</span>
+                    </a>
+                    <a href="{{ url_for('customer_logout') }}" class="btn btn-outline btn-sm">Logout</a>
+                {% elif session.get('user_role') == 'restaurant' %}
+                    <a href="{{ url_for('restaurant_logout') }}" class="btn btn-dark btn-sm">Logout</a>
+                {% elif session.get('user_role') == 'admin' %}
+                    <a href="{{ url_for('admin_logout') }}" class="btn btn-dark btn-sm">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('customer_login') }}" class="btn btn-outline btn-sm">Sign In</a>
+                    <a href="{{ url_for('customer_register') }}" class="btn btn-primary btn-sm">Get Started</a>
+                {% endif %}
+            </div>
+
+            <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle navigation">☰</button>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container flash-stack" role="status">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category in ('success', 'error', 'warning', 'info') else 'info' }}">
+                        <span>{{ message }}</span>
+                        <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Dismiss">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <a href="{{ url_for('home') }}" class="brand" style="color:#fff;margin-bottom:12px;display:inline-flex;">
+                        <span class="brand-mark">🔥</span>
+                        <span>CRA<span class="accent">VORA</span></span>
+                    </a>
+                    <p style="font-size:13px;max-width:300px;color:#A8A29E;">
+                        Next-Gen Online Food Delivery Platform powered by Flask, AWS EC2, DynamoDB, IAM, and SNS.
+                    </p>
+                </div>
+
+                <div>
+                    <h4>Explore</h4>
+                    <ul>
+                        <li><a href="{{ url_for('home') }}">Home</a></li>
+                        <li><a href="{{ url_for('restaurants_list') }}">All Restaurants</a></li>
+                        <li><a href="{{ url_for('restaurants_list', veg=1) }}">Pure Veg Spots</a></li>
+                        <li><a href="{{ url_for('home') }}#offers">Offers & Promos</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4>Account</h4>
+                    <ul>
+                        {% if session.get('user_role') == 'customer' %}
+                            <li><a href="{{ url_for('customer_cart') }}">My Cart</a></li>
+                            <li><a href="{{ url_for('customer_orders') }}">My Orders</a></li>
+                            <li><a href="{{ url_for('customer_notifications') }}">Notifications</a></li>
+                            <li><a href="{{ url_for('customer_profile') }}">Profile & Addresses</a></li>
+                        {% else %}
+                            <li><a href="{{ url_for('customer_login') }}">Customer Login</a></li>
+                            <li><a href="{{ url_for('customer_register') }}">Create Account</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <div>
+                    <h4>Portals</h4>
+                    <ul>
+                        <li><a href="{{ url_for('restaurant_login') }}">Restaurant Partner Login</a></li>
+                        <li><a href="{{ url_for('restaurant_register') }}">Register Your Restaurant</a></li>
+                        <li><a href="{{ url_for('admin_login') }}">Admin Console</a></li>
+                        <li><a href="{{ url_for('health') }}">System Health</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>© 2026 CRAVORA. All rights reserved.</span>
+                <span class="aws-pill">
+                    ☁ DB: {{ aws_status.storage_backend }} · Alerts: {{ aws_status.sns_mode }}
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

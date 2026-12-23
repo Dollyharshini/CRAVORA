@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Notifications Log | CRAVORA Admin{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow" style="color:#FDBA74;">CRAVORA Admin Console</span>
+        <h1>Notifications Log</h1>
+        <p>Audit trail of AWS SNS &amp; fallback customer notifications ({{ aws_status.sns_mode }}).</p>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_restaurants') }}">Restaurants</a>
+            <a href="{{ url_for('admin_foods') }}">Food Items</a>
+            <a href="{{ url_for('admin_orders') }}">Orders</a>
+            <a href="{{ url_for('admin_customers') }}">Customers</a>
+            <a href="{{ url_for('admin_notifications') }}" class="active">Notifications</a>
+            <a href="{{ url_for('admin_reviews') }}">Reviews</a>
+        </div>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Title</th><th>Customer</th><th>Order ID</th><th>Message</th><th>Channel</th><th>Timestamp</th></tr>
+                </thead>
+                <tbody>
+                    {% for n in notifications %}
+                        <tr>
+                            <td><strong>{{ n.title }}</strong></td>
+                            <td>{{ n.customer_name or n.customer_id }}</td>
+                            <td>{{ n.order_id or '—' }}</td>
+                            <td style="max-width:340px;">{{ n.message }}</td>
+                            <td><span class="status-badge {{ 'Delivered' if n.channel == 'AWS SNS' else '' }}">{{ n.channel }}</span></td>
+                            <td style="font-size:12px;color:var(--text-muted);">{{ n.created_at[:19].replace('T', ' ') }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-muted);">No notifications dispatched yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

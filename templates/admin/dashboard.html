@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | CRAVORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow" style="color:#FDBA74;">CRAVORA Admin Console</span>
+        <h1>Platform Overview</h1>
+        <p>Monitor orders, revenue, restaurants, customers, and AWS service status.</p>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="active">Dashboard</a>
+            <a href="{{ url_for('admin_restaurants') }}">Restaurants</a>
+            <a href="{{ url_for('admin_foods') }}">Food Items</a>
+            <a href="{{ url_for('admin_orders') }}">Orders</a>
+            <a href="{{ url_for('admin_customers') }}">Customers</a>
+            <a href="{{ url_for('admin_notifications') }}">Notifications</a>
+            <a href="{{ url_for('admin_reviews') }}">Reviews</a>
+        </div>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="kpi-grid">
+            <div class="kpi-card accent"><small>Delivered Revenue</small><h2>₹{{ "%.2f"|format(stats.total_revenue) }}</h2></div>
+            <div class="kpi-card"><small>Total Orders</small><h2>{{ stats.total_orders }}</h2></div>
+            <div class="kpi-card"><small>Active Orders</small><h2>{{ stats.pending_orders }}</h2></div>
+            <div class="kpi-card"><small>Restaurants</small><h2>{{ stats.total_restaurants }}</h2></div>
+            <div class="kpi-card"><small>Food Items</small><h2>{{ stats.total_food_items }}</h2></div>
+            <div class="kpi-card"><small>Customers</small><h2>{{ stats.total_customers }}</h2></div>
+            <div class="kpi-card"><small>Notifications Sent</small><h2>{{ stats.total_notifications }}</h2></div>
+        </div>
+
+        <div class="two-col">
+            <section class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                    <h2 style="margin:0;">Recent Orders</h2>
+                    <a href="{{ url_for('admin_orders') }}" class="btn btn-outline btn-sm">View All →</a>
+                </div>
+                {% if stats.recent_orders %}
+                    <div class="table-wrap" style="border:none;box-shadow:none;">
+                        <table style="min-width:480px;">
+                            <thead>
+                                <tr><th>Order ID</th><th>Restaurant</th><th>Total</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for o in stats.recent_orders %}
+                                    <tr>
+                                        <td><strong>{{ o.order_id }}</strong></td>
+                                        <td>{{ o.restaurant_name }}</td>
+                                        <td>₹{{ "%.2f"|format(o.total_amount) }}</td>
+                                        <td><span class="status-badge {{ o.status }}">{{ o.status }}</span></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p style="color:var(--text-muted);font-size:14px;">No orders placed yet.</p>
+                {% endif %}
+            </section>
+
+            <aside style="display:flex;flex-direction:column;gap:18px;">
+                <div class="card">
+                    <h3>AWS Infrastructure Status</h3>
+                    <div class="summary-row"><span>Database</span><strong>{{ aws_status.storage_backend }}</strong></div>
+                    <div class="summary-row"><span>AWS Region</span><strong>{{ aws_status.aws_region }}</strong></div>
+                    <div class="summary-row"><span>Table Prefix</span><strong>{{ aws_status.table_prefix }}</strong></div>
+                    <div class="summary-row"><span>Notifications</span><strong>{{ aws_status.sns_mode }}</strong></div>
+                </div>
+                <div class="card">
+                    <h3>Quick Actions</h3>
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                        <a href="{{ url_for('admin_add_restaurant') }}" class="btn btn-primary btn-block">+ Add New Restaurant</a>
+                        <a href="{{ url_for('admin_foods') }}" class="btn btn-outline btn-block">Manage Food Menus</a>
+                        <a href="{{ url_for('admin_orders') }}" class="btn btn-dark btn-block">Update Order Statuses</a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}CRAVORA | Next-Gen Online Food Delivery{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+    <div class="container hero-grid">
+        <div>
+            <span class="hero-eyebrow">⚡ Next-Gen Food Delivery · Powered by Flask &amp; AWS</span>
+            <h1>Craving Something <span>Extraordinary</span> Today?</h1>
+            <p class="lead">
+                Discover chef-crafted dishes from top local restaurants, delivered piping hot to your doorstep with real-time order updates powered by AWS SNS.
+            </p>
+
+            <form action="{{ url_for('restaurants_list') }}" method="GET" class="hero-search">
+                <input
+                    type="text"
+                    name="q"
+                    placeholder="Search restaurants, biryani, pizza, dosa..."
+                    aria-label="Search food or restaurants"
+                >
+                <button type="submit" class="btn btn-primary">Find Food →</button>
+            </form>
+
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <h3>{{ counts.total_restaurants }}+</h3>
+                    <p>Partner Restaurants</p>
+                </div>
+                <div class="hero-stat">
+                    <h3>{{ counts.total_foods }}+</h3>
+                    <p>Curated Dishes</p>
+                </div>
+                <div class="hero-stat">
+                    <h3>25 min</h3>
+                    <p>Avg. Delivery</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <div class="hero-photo-card">
+                <img
+                    src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1000&auto=format&fit=crop&q=85"
+                    alt="Gourmet feast spread from CRAVORA"
+                >
+            </div>
+            <div class="hero-float">
+                <div class="icon">🛵</div>
+                <div>
+                    <strong>Free Delivery over ₹{{ free_delivery_threshold|int }}</strong>
+                    <small>Use code CRAVE20 for 20% off</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FOOD CATEGORIES -->
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="eyebrow">Explore Cuisines</span>
+                <h2>What Are You Craving?</h2>
+            </div>
+            <a href="{{ url_for('restaurants_list') }}" class="btn btn-outline btn-sm">View All →</a>
+        </div>
+
+        <div class="categories-grid">
+            {% for cat in cuisine_categories %}
+                <a href="{{ url_for('restaurants_list', cuisine=cat.name) }}" class="category-tile">
+                    <span class="emoji">{{ cat.emoji }}</span>
+                    <span class="name">{{ cat.name }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- OFFERS -->
+<section class="section section-alt" id="offers">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="eyebrow">Exclusive Deals</span>
+                <h2>Fresh Offers For You</h2>
+            </div>
+            <p>Click any code to copy and apply in your cart.</p>
+        </div>
+
+        <div class="offers-grid">
+            {% for code, promo in promo_codes.items() %}
+                <div class="offer-card">
+                    <div>
+                        <h3>{{ promo.label }}</h3>
+                        <p>{{ promo.description }}</p>
+                    </div>
+                    <button type="button" class="promo-chip js-copy-promo" data-code="{{ code }}">
+                        {{ code }}
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- POPULAR RESTAURANTS -->
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="eyebrow">Top Rated Near You</span>
+                <h2>Popular Restaurants</h2>
+            </div>
+            <a href="{{ url_for('restaurants_list') }}" class="btn btn-dark btn-sm">Explore All Restaurants →</a>
+        </div>
+
+        <div class="restaurant-grid">
+            {% for r in popular_restaurants %}
+                <a href="{{ url_for('customer_restaurant_details', restaurant_id=r.restaurant_id) }}" class="restaurant-card">
+                    <div class="restaurant-cover">
+                        <img
+                            src="{{ r.image or 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=900&auto=format&fit=crop&q=80' }}"
+                            alt="{{ r.name }}"
+                            loading="lazy"
+                        >
+                        <span class="rating-pill"><span class="star">★</span> {{ "%.1f"|format(r.rating or 4.5) }}</span>
+                        <span class="cover-badge">{{ r.delivery_time or '25-35 min' }}</span>
+                    </div>
+                    <div class="restaurant-body">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                            <h3>{{ r.name }}</h3>
+                            {% if r.is_pure_veg %}
+                                <span class="veg-badge veg"><span class="veg-dot"></span> Veg</span>
+                            {% endif %}
+                        </div>
+                        <div class="restaurant-meta">
+                            <span>{{ r.cuisine or 'Indian' }}</span>
+                            <span>•</span>
+                            <span>{{ r.address or 'City Center' }}</span>
+                        </div>
+                        <p class="restaurant-desc">{{ r.description or 'Freshly prepared flavours delivered hot.' }}</p>
+                        <div class="restaurant-foot">
+                            <span>View Menu</span>
+                            <span>→</span>
+                        </div>
+                    </div>
+                </a>
+            {% else %}
+                <div class="empty-state" style="grid-column:1/-1;">
+                    <div class="icon">🍽️</div>
+                    <h3>No restaurants yet</h3>
+                    <p>Add restaurants from the Admin Console or run the seed script.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- RECOMMENDED DISHES -->
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="eyebrow">Chef's Picks</span>
+                <h2>Recommended Dishes</h2>
+            </div>
+            <p>Handpicked crowd favorites ready to add to your cart.</p>
+        </div>
+
+        <div class="food-grid">
+            {% for item in recommended_dishes %}
+                <article class="food-card">
+                    <div class="food-media">
+                        {% if item.image %}
+                            <img
+                                src="{{ item.image }}"
+                                alt="{{ item.name }}"
+                                loading="lazy"
+                                onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                            >
+                        {% endif %}
+                        <div class="food-fallback" {% if item.image %}style="display:none;"{% endif %}>
+                            <span>🍽️</span>
+                            <small>CRAVORA</small>
+                        </div>
+                    </div>
+                    <div class="food-body">
+                        <div class="food-top-row">
+                            <span class="veg-badge {{ 'veg' if item.is_veg else 'nonveg' }}">
+                                <span class="veg-dot"></span> {{ 'Veg' if item.is_veg else 'Non-Veg' }}
+                            </span>
+                            <a href="{{ url_for('customer_restaurant_details', restaurant_id=item.restaurant_id) }}" class="food-rest-link">
+                                {{ item.restaurant_name }}
+                            </a>
+                        </div>
+                        <h3>{{ item.name }}</h3>
+                        <p class="desc">{{ item.description or 'Freshly prepared and bursting with flavour.' }}</p>
+                        <div class="food-bottom">
+                            <span class="price">₹{{ "%.2f"|format(item.price) }}</span>
+                            <button type="button" class="btn btn-primary btn-sm js-add-cart" data-item-id="{{ item.item_id }}">
+                                Add +
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

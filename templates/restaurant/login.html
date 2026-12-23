@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Restaurant Partner Login | CRAVORA{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <span class="eyebrow">Partner Portal</span>
+        <h1>Restaurant Sign In</h1>
+        <p class="subtitle">Manage your kitchen menu, availability, and incoming customer orders.</p>
+
+        <form method="POST" action="{{ url_for('restaurant_login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="email">Restaurant Email</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="kitchen@example.com" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Enter password" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Sign In to Kitchen →</button>
+        </form>
+
+        <p style="text-align:center;margin-top:20px;font-size:13px;color:var(--text-muted);">
+            Want to partner with us? <a href="{{ url_for('restaurant_register') }}" style="color:var(--orange);font-weight:600;">Register your restaurant</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Incoming Orders | CRAVORA Partner{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow" style="color:#FDBA74;">Restaurant Partner Portal</span>
+        <h1>Incoming Orders</h1>
+        <p>Accept orders, update preparation status, and share delivery partner GPS coordinates.</p>
+        <div class="admin-nav">
+            <a href="{{ url_for('restaurant_dashboard') }}">Menu Manager</a>
+            <a href="{{ url_for('restaurant_orders') }}" class="active">Incoming Orders</a>
+        </div>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        {% if orders %}
+            <div class="restaurant-grid">
+                {% for order in orders %}
+                    <article class="card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+                            <strong style="color:var(--orange);">{{ order.order_id }}</strong>
+                            <span class="status-badge {{ order.status }}">{{ order.status }}</span>
+                        </div>
+                        <p style="font-size:13px;color:var(--charcoal-muted);"><strong>Customer:</strong> {{ order.customer_name or order.customer_id }}</p>
+                        <p style="font-size:13px;color:var(--charcoal-muted);"><strong>Total:</strong> ₹{{ "%.2f"|format(order.total_amount) }}</p>
+                        <p style="font-size:13px;color:var(--charcoal-muted);margin-bottom:12px;"><strong>Address:</strong> {{ order.delivery_address }}</p>
+
+                        <div style="background:var(--cream);padding:12px;border-radius:10px;font-size:13px;margin-bottom:14px;">
+                            {% for item in order["items"] %}
+                                <div>{{ item.name }} × {{ item.quantity }} (₹{{ "%.2f"|format(item.subtotal) }})</div>
+                            {% endfor %}
+                        </div>
+
+                        {% if order.allowed_next_statuses %}
+                            <form method="POST" action="{{ url_for('restaurant_update_order', order_id=order.order_id) }}" style="margin-bottom:14px;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div style="display:flex;gap:8px;">
+                                    <select name="status" class="form-control" required>
+                                        <option value="">Next status...</option>
+                                        {% for s in order.allowed_next_statuses %}
+                                            <option value="{{ s }}">{{ s }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                                </div>
+                            </form>
+                        {% endif %}
+
+                        {% if order.status in ('Accepted', 'Preparing', 'Out for Delivery') %}
+                            <details style="background:var(--cream);padding:12px;border-radius:10px;margin-bottom:10px;">
+                                <summary style="font-size:13px;font-weight:600;cursor:pointer;">Delivery Partner Details</summary>
+                                <form method="POST" action="{{ url_for('restaurant_update_delivery_partner', order_id=order.order_id) }}" style="margin-top:10px;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="form-group"><input type="text" name="partner_name" class="form-control" value="{{ order.delivery_partner_name or '' }}" placeholder="Partner Name" required></div>
+                                    <div class="form-group"><input type="text" name="partner_phone" class="form-control" value="{{ order.delivery_partner_phone or '' }}" placeholder="Phone Number" required></div>
+                                    <div class="form-group"><input type="text" name="estimated_delivery_time" class="form-control" value="{{ order.estimated_delivery_time or '' }}" placeholder="ETA (e.g. 20 mins)" required></div>
+                                    <button type="submit" class="btn btn-dark btn-sm btn-block">Save Partner</button>
+                                </form>
+                            </details>
+                        {% endif %}
+
+                        {% if order.status == 'Out for Delivery' %}
+                            <details style="background:var(--cream);padding:12px;border-radius:10px;">
+                                <summary style="font-size:13px;font-weight:600;cursor:pointer;">Update Live GPS</summary>
+                                <form class="js-loc-form" data-order-id="{{ order.order_id }}" style="margin-top:10px;">
+                                    <div class="form-row">
+                                        <input type="number" step="any" name="latitude" class="form-control" value="{{ order.delivery_latitude if order.delivery_latitude is not none else '' }}" placeholder="Lat" required>
+                                        <input type="number" step="any" name="longitude" class="form-control" value="{{ order.delivery_longitude if order.delivery_longitude is not none else '' }}" placeholder="Lng" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-sm btn-block" style="margin-top:8px;">Push GPS Update</button>
+                                </form>
+                            </details>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="icon">🧾</div>
+                <h3>No orders yet</h3>
+                <p>New customer orders for your restaurant will appear here.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.querySelectorAll(".js-loc-form").forEach(form => {
+        form.addEventListener("submit", async e => {
+            e.preventDefault();
+            const resp = await fetch(`/restaurant/orders/location/${encodeURIComponent(form.dataset.orderId)}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "X-CSRF-Token": getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    latitude: Number(form.latitude.value),
+                    longitude: Number(form.longitude.value),
+                }),
+            });
+            const data = await resp.json();
+            showToast(resp.ok ? data.message : (data.error || "Update failed"), !resp.ok);
+        });
+    });
+</script>
+{% endblock %}

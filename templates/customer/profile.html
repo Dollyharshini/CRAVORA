@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}My Profile | CRAVORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <h1>{{ profile.name }}</h1>
+        <p>{{ profile.email }} · {{ order_count }} order{{ '' if order_count == 1 else 's' }} placed</p>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container two-col">
+        <!-- Personal info -->
+        <section class="card">
+            <h2>Account Information</h2>
+            <form method="POST" action="{{ url_for('customer_profile') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" class="form-control" value="{{ profile.name }}" maxlength="80" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" class="form-control" value="{{ profile.email }}" disabled>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" class="form-control" value="{{ profile.phone or '' }}" maxlength="20" placeholder="+91 98765 43210">
+                </div>
+                <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+            </form>
+        </section>
+
+        <!-- Saved Addresses -->
+        <section class="card">
+            <h2>Saved Delivery Addresses</h2>
+
+            {% if profile.addresses %}
+                <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px;">
+                    {% for addr in profile.addresses %}
+                        <div style="padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--cream);">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+                                <strong>{{ addr.label }}</strong>
+                                {% if addr.is_default %}
+                                    <span class="veg-badge veg">Default</span>
+                                {% endif %}
+                            </div>
+                            <p style="font-size:13px;color:var(--charcoal-muted);margin-bottom:10px;">{{ addr.full_address }}</p>
+                            <div style="display:flex;gap:8px;">
+                                {% if not addr.is_default %}
+                                    <form method="POST" action="{{ url_for('customer_set_default_address', address_id=addr.address_id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-outline btn-sm">Set Default</button>
+                                    </form>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('customer_delete_address', address_id=addr.address_id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:18px;">No saved addresses yet.</p>
+            {% endif %}
+
+            <h3 style="padding-top:14px;border-top:1px solid var(--border);">Add New Address</h3>
+            <form method="POST" action="{{ url_for('customer_add_address') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="label">Label</label>
+                    <input type="text" id="label" name="label" class="form-control" placeholder="Home, Work, Hostel..." maxlength="40" required>
+                </div>
+                <div class="form-group">
+                    <label for="full_address">Complete Address</label>
+                    <textarea id="full_address" name="full_address" class="form-control" rows="3" minlength="10" maxlength="500" placeholder="House No., Street, Area, City, PIN Code" required></textarea>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin-bottom:14px;cursor:pointer;">
+                    <input type="checkbox" name="is_default" value="1" style="accent-color:var(--orange);">
+                    Set as default address
+                </label>
+                <button type="submit" class="btn btn-dark btn-block">Save Address</button>
+            </form>
+        </section>
+    </div>
+</section>
+{% endblock %}

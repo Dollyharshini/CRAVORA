@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Sign In | CRAVORA{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <span class="eyebrow">Customer Account</span>
+        <h1>Welcome Back</h1>
+        <p class="subtitle">Sign in to order your favorite meals and track live deliveries.</p>
+
+        <form method="POST" action="{{ url_for('customer_login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" autocomplete="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;font-size:13px;">
+                <label style="display:flex;align-items:center;gap:8px;color:var(--text-muted);cursor:pointer;">
+                    <input type="checkbox" name="remember" style="accent-color:var(--orange);">
+                    Remember me for 7 days
+                </label>
+                <button type="button" onclick="const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Show':'Hide';" style="background:none;border:none;color:var(--orange);font-weight:600;cursor:pointer;">
+                    Show
+                </button>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign In →</button>
+        </form>
+
+        <p style="text-align:center;margin-top:22px;font-size:13.5px;color:var(--text-muted);">
+            New to CRAVORA? <a href="{{ url_for('customer_register') }}" style="color:var(--orange);font-weight:600;">Create an account</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

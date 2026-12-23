@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Checkout | CRAVORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <h1>Checkout</h1>
+        <p>Confirm your delivery address and place your order from {{ cart.restaurant_name }}.</p>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container two-col">
+        <section class="card">
+            <h2>Delivery Address</h2>
+
+            {% if addresses %}
+                <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Choose a saved address or enter a new one below:</p>
+                <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+                    {% for addr in addresses %}
+                        <label style="display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--cream);cursor:pointer;">
+                            <input
+                                type="radio"
+                                name="saved_addr"
+                                value="{{ addr.full_address }}"
+                                {{ 'checked' if addr.is_default else '' }}
+                                onchange="document.getElementById('address').value = this.value;"
+                                style="margin-top:4px;accent-color:var(--orange);"
+                            >
+                            <div>
+                                <strong>{{ addr.label }}</strong>
+                                {% if addr.is_default %}<span class="veg-badge veg" style="margin-left:6px;">Default</span>{% endif %}
+                                <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">{{ addr.full_address }}</div>
+                            </div>
+                        </label>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form id="checkout-form">
+                <div class="form-group">
+                    <label for="address">Full Delivery Address</label>
+                    <textarea
+                        id="address"
+                        name="address"
+                        class="form-control"
+                        rows="4"
+                        minlength="10"
+                        maxlength="500"
+                        placeholder="Flat / House No., Street, Landmark, City, PIN Code"
+                        required
+                    >{% for addr in addresses if addr.is_default %}{{ addr.full_address }}{% endfor %}</textarea>
+                </div>
+
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin-bottom:20px;cursor:pointer;">
+                    <input type="checkbox" id="save_address" style="accent-color:var(--orange);">
+                    Save this address to my profile for faster checkout
+                </label>
+
+                <button type="submit" id="place-order-btn" class="btn btn-primary btn-block">
+                    Place Order · ₹{{ "%.2f"|format(cart.total_amount) }} →
+                </button>
+                <p id="checkout-message" style="margin-top:12px;font-size:13.5px;color:var(--text-muted);"></p>
+            </form>
+
+            <p style="margin-top:18px;font-size:12px;color:var(--text-muted);background:var(--cream);padding:12px 14px;border-radius:10px;">
+                Demo Checkout · Cash on Delivery simulation (no real payment is charged). Order alerts are dispatched via {{ aws_status.sns_mode }}.
+            </p>
+        </section>
+
+        <aside class="card">
+            <h3>Order Summary</h3>
+            <p style="font-size:13px;color:var(--orange);font-weight:600;margin-bottom:12px;">{{ cart.restaurant_name }}</p>
+
+            {% for item in cart["items"] %}
+                <div class="summary-row">
+                    <span>{{ item.name }} × {{ item.quantity }}</span>
+                    <span>₹{{ "%.2f"|format(item.subtotal) }}</span>
+                </div>
+            {% endfor %}
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+            <div class="summary-row"><span>Subtotal</span><span>₹{{ "%.2f"|format(cart.subtotal) }}</span></div>
+            <div class="summary-row"><span>Delivery Fee</span><span>{{ 'FREE' if cart.delivery_fee == 0 else '₹' ~ '%.2f'|format(cart.delivery_fee) }}</span></div>
+            <div class="summary-row"><span>Taxes (5% GST)</span><span>₹{{ "%.2f"|format(cart.tax_amount) }}</span></div>
+            {% if cart.discount_amount > 0 %}
+                <div class="summary-row discount"><span>Discount ({{ cart.promo_code }})</span><span>−₹{{ "%.2f"|format(cart.discount_amount) }}</span></div>
+            {% endif %}
+            <div class="summary-total">
+                <span>Grand Total</span>
+                <span>₹{{ "%.2f"|format(cart.total_amount) }}</span>
+            </div>
+        </aside>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById("checkout-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const address = document.getElementById("address").value.trim();
+        const saveAddress = document.getElementById("save_address").checked;
+        const btn = document.getElementById("place-order-btn");
+        const msg = document.getElementById("checkout-message");
+
+        if (address.length < 10) {
+            msg.style.color = "var(--nonveg)";
+            msg.textContent = "Please enter a complete delivery address (at least 10 characters).";
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Placing your order...";
+        msg.textContent = "";
+
+        try {
+            const resp = await fetch("/customer/checkout", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "X-CSRF-Token": getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    address,
+                    promo_code: {{ (cart.promo_code or '')|tojson }},
+                    save_address: saveAddress,
+                }),
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                throw new Error(data.error || "Unable to place order.");
+            }
+            showToast("Order confirmed! ID: " + data.order_id);
+            window.location.href = data.redirect_url;
+        } catch (err) {
+            msg.style.color = "var(--nonveg)";
+            msg.textContent = err.message;
+            btn.disabled = false;
+            btn.textContent = "Place Order · ₹{{ '%.2f'|format(cart.total_amount) }} →";
+        }
+    });
+</script>
+{% endblock %}

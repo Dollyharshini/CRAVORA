@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Create Account | CRAVORA{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <span class="eyebrow">Join CRAVORA</span>
+        <h1>Create Your Account</h1>
+        <p class="subtitle">Get personalized recommendations, saved addresses, and instant order alerts.</p>
+
+        <form method="POST" action="{{ url_for('customer_register') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Aarav Sharma" maxlength="80" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" maxlength="254" required>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone Number (optional)</label>
+                <input type="tel" id="phone" name="phone" class="form-control" placeholder="+91 98765 43210" maxlength="20">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="8+ characters" minlength="8" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password">Confirm</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Re-enter password" minlength="8" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Account →</button>
+        </form>
+
+        <p style="text-align:center;margin-top:22px;font-size:13.5px;color:var(--text-muted);">
+            Already have an account? <a href="{{ url_for('customer_login') }}" style="color:var(--orange);font-weight:600;">Sign in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

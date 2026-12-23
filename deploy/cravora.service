@@ -1,0 +1,15 @@
+[Unit]
+Description=CRAVORA Flask Food Delivery Platform (Gunicorn)
+After=network.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/var/www/cravora
+EnvironmentFile=/var/www/cravora/.env
+ExecStart=/var/www/cravora/.venv/bin/gunicorn -c /var/www/cravora/gunicorn.conf.py wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

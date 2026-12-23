@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Partner Dashboard | CRAVORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow" style="color:#FDBA74;">Restaurant Partner Portal</span>
+        <h1>{{ restaurant.name }}</h1>
+        <p>{{ restaurant.cuisine }} · Manage your menu items, pricing, and availability.</p>
+        <div class="admin-nav">
+            <a href="{{ url_for('restaurant_dashboard') }}" class="active">Menu Manager</a>
+            <a href="{{ url_for('restaurant_orders') }}">Incoming Orders ({{ order_count }})</a>
+        </div>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="kpi-grid">
+            <div class="kpi-card accent"><small>Total Menu Items</small><h2>{{ menu_items|length }}</h2></div>
+            <div class="kpi-card"><small>Available Dishes</small><h2>{{ menu_items|selectattr('available')|list|length }}</h2></div>
+            <div class="kpi-card"><small>Total Orders</small><h2>{{ order_count }}</h2></div>
+            <div class="kpi-card"><small>Rating</small><h2>★ {{ "%.1f"|format(restaurant.rating or 4.5) }}</h2></div>
+        </div>
+
+        <section class="card" style="margin-bottom:28px;">
+            <h2>Add New Food Item</h2>
+            <form method="POST" action="{{ url_for('restaurant_add_menu_item') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Dish Name</label>
+                        <input type="text" name="name" class="form-control" maxlength="100" required placeholder="e.g. Paneer Tikka Roll">
+                    </div>
+                    <div class="form-group">
+                        <label>Price (₹)</label>
+                        <input type="number" name="price" class="form-control" min="1" step="0.01" required placeholder="199.00">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Category</label>
+                        <input type="text" name="category" class="form-control" value="Main Course" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <label>Image URL (optional)</label>
+                        <input type="url" name="image" class="form-control" placeholder="https://...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" class="form-control" rows="2" maxlength="500" placeholder="Short appetizing description"></textarea>
+                </div>
+                <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:13.5px;">
+                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <input type="checkbox" name="is_veg" value="1" checked style="accent-color:var(--veg);"> Vegetarian
+                    </label>
+                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <input type="checkbox" name="available" value="1" checked style="accent-color:var(--orange);"> Available now
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">+ Add Menu Item</button>
+            </form>
+        </section>
+
+        <h2 style="margin-bottom:16px;">Your Menu ({{ menu_items|length }})</h2>
+        <div class="food-grid food-grid-3">
+            {% for item in menu_items %}
+                <article class="food-card">
+                    <div class="food-media">
+                        {% if item.image %}
+                            <img src="{{ item.image }}" alt="{{ item.name }}" loading="lazy">
+                        {% else %}
+                            <div class="food-fallback"><span>🍽️</span></div>
+                        {% endif %}
+                    </div>
+                    <div class="food-body">
+                        <div class="food-top-row">
+                            <span class="veg-badge {{ 'veg' if item.is_veg else 'nonveg' }}">
+                                <span class="veg-dot"></span> {{ 'Veg' if item.is_veg else 'Non-Veg' }}
+                            </span>
+                            <span class="status-badge {{ 'Delivered' if item.available else 'Rejected' }}">
+                                {{ 'Available' if item.available else 'Hidden' }}
+                            </span>
+                        </div>
+                        <h3>{{ item.name }}</h3>
+                        <p class="desc">{{ item.description or 'Delicious dish from your kitchen.' }}</p>
+                        <div class="food-bottom" style="margin-bottom:12px;">
+                            <span class="price">₹{{ "%.2f"|format(item.price) }}</span>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="const f=document.getElementById('edit-{{ item.item_id }}');f.style.display=f.style.display==='block'?'none':'block';">Edit</button>
+                            <form method="POST" action="{{ url_for('restaurant_toggle_availability', item_id=item.item_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="available" value="{{ 0 if item.available else 1 }}">
+                                <button type="submit" class="btn btn-soft btn-sm">{{ 'Hide' if item.available else 'Show' }}</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('restaurant_delete_menu_item', item_id=item.item_id) }}" onsubmit="return confirm('Delete this dish?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+
+                        <form id="edit-{{ item.item_id }}" method="POST" action="{{ url_for('restaurant_update_menu_item', item_id=item.item_id) }}" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="form-group"><input type="text" name="name" class="form-control" value="{{ item.name }}" required></div>
+                            <div class="form-group"><input type="number" name="price" class="form-control" value="{{ item.price }}" min="1" step="0.01" required></div>
+                            <div class="form-group"><input type="text" name="description" class="form-control" value="{{ item.description or '' }}"></div>
+                            <div class="form-group"><input type="url" name="image" class="form-control" value="{{ item.image or '' }}" placeholder="Image URL"></div>
+                            <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:10px;">
+                                <input type="checkbox" name="is_veg" value="1" {{ 'checked' if item.is_veg else '' }}> Vegetarian
+                            </label>
+                            <button type="submit" class="btn btn-primary btn-sm btn-block">Save Changes</button>
+                        </form>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

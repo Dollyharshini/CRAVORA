@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Register Restaurant | CRAVORA{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <span class="eyebrow">Partner With CRAVORA</span>
+        <h1>Register Your Restaurant</h1>
+        <p class="subtitle">Reach thousands of hungry customers with zero setup hassle.</p>
+
+        <form method="POST" action="{{ url_for('restaurant_register') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="name">Restaurant Name</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Spice Garden" maxlength="80" required>
+            </div>
+            <div class="form-group">
+                <label for="cuisine">Primary Cuisine</label>
+                <select id="cuisine" name="cuisine" class="form-control">
+                    {% for cat in cuisine_categories %}
+                        <option value="{{ cat.name }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="email">Business Email</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="owner@restaurant.com" maxlength="254" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" minlength="8" placeholder="8+ chars" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password">Confirm</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="8" placeholder="Confirm" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Create Partner Account →</button>
+        </form>
+
+        <p style="text-align:center;margin-top:20px;font-size:13px;color:var(--text-muted);">
+            Already registered? <a href="{{ url_for('restaurant_login') }}" style="color:var(--orange);font-weight:600;">Sign in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

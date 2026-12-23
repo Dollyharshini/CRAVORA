@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Manage Restaurants | CRAVORA Admin{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow" style="color:#FDBA74;">CRAVORA Admin Console</span>
+        <h1>Restaurant Management</h1>
+        <p>Add, edit, activate, or remove restaurants and manage their menus.</p>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_restaurants') }}" class="active">Restaurants</a>
+            <a href="{{ url_for('admin_foods') }}">Food Items</a>
+            <a href="{{ url_for('admin_orders') }}">Orders</a>
+            <a href="{{ url_for('admin_customers') }}">Customers</a>
+            <a href="{{ url_for('admin_notifications') }}">Notifications</a>
+            <a href="{{ url_for('admin_reviews') }}">Reviews</a>
+        </div>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        <div class="filter-bar">
+            <input type="text" id="rest-search" placeholder="Search restaurants..." oninput="filterTableRows('rest-search', 'rest-table')">
+            <a href="{{ url_for('admin_add_restaurant') }}" class="btn btn-primary btn-sm">+ Add Restaurant</a>
+        </div>
+
+        <div class="table-wrap">
+            <table id="rest-table">
+                <thead>
+                    <tr>
+                        <th>Restaurant</th>
+                        <th>Cuisine</th>
+                        <th>Rating</th>
+                        <th>Delivery</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in restaurants %}
+                        <tr>
+                            <td>
+                                <strong>{{ r.name }}</strong>
+                                <div style="font-size:12px;color:var(--text-muted);">{{ r.email }}</div>
+                            </td>
+                            <td>
+                                {{ r.cuisine or 'Indian' }}
+                                {% if r.is_pure_veg %}<span class="veg-badge veg" style="margin-left:6px;">Veg</span>{% endif %}
+                            </td>
+                            <td>★ {{ "%.1f"|format(r.rating or 4.5) }}</td>
+                            <td>{{ r.delivery_time or '25-35 min' }}</td>
+                            <td>
+                                <span class="status-badge {{ 'Delivered' if r.is_active != 0 else 'Rejected' }}">
+                                    {{ 'Active' if r.is_active != 0 else 'Inactive' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    <a href="{{ url_for('admin_foods', restaurant_id=r.restaurant_id) }}" class="btn btn-soft btn-sm">Menu</a>
+                                    <a href="{{ url_for('admin_edit_restaurant', restaurant_id=r.restaurant_id) }}" class="btn btn-outline btn-sm">Edit</a>
+                                    <form method="POST" action="{{ url_for('admin_delete_restaurant', restaurant_id=r.restaurant_id) }}" onsubmit="return confirm('Delete or deactivate {{ r.name }}?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:32px;">No restaurants found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

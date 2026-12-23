@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} | CRAVORA{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+    <div class="card" style="max-width:480px;text-align:center;padding:44px 32px;">
+        <div style="font-size:56px;font-weight:800;color:var(--orange);line-height:1;">{{ code }}</div>
+        <h1 style="margin:12px 0 10px;font-size:24px;">{{ title }}</h1>
+        <p style="color:var(--text-muted);font-size:14px;margin-bottom:26px;">{{ message }}</p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <a href="{{ url_for('home') }}" class="btn btn-primary">Back to Home</a>
+            <a href="{{ url_for('restaurants_list') }}" class="btn btn-outline">Browse Restaurants</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

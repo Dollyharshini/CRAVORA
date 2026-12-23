@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}My Orders | CRAVORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <h1>My Orders</h1>
+        <p>Track active deliveries and review your past CRAVORA orders.</p>
+    </div>
+</section>
+
+<section class="page-body">
+    <div class="container">
+        {% if orders %}
+            <div style="display:flex;flex-direction:column;gap:20px;">
+                {% for order in orders %}
+                    <article class="card">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--border);">
+                            <div>
+                                <span style="font-size:12px;font-weight:700;color:var(--orange);">{{ order.order_id }}</span>
+                                <h3 style="margin:2px 0 4px;">{{ order.restaurant_name or 'CRAVORA Restaurant' }}</h3>
+                                <small style="color:var(--text-muted);">{{ order.created_at[:19].replace('T', ' ') }} UTC</small>
+                            </div>
+                            <span class="status-badge {{ order.status }}">{{ order.status }}</span>
+                        </div>
+
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding-top:14px;">
+                            <div style="font-size:13.5px;color:var(--charcoal-muted);">
+                                {% for item in order["items"][:3] %}
+                                    <span>{{ item.name }} × {{ item.quantity }}</span>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                                {% if order["items"]|length > 3 %}
+                                    <span> +{{ order["items"]|length - 3 }} more</span>
+                                {% endif %}
+                            </div>
+
+                            <div style="display:flex;align-items:center;gap:14px;">
+                                <strong style="font-size:17px;">₹{{ "%.2f"|format(order.total_amount) }}</strong>
+                                <a href="{{ url_for('customer_order_detail', order_id=order.order_id) }}" class="btn btn-outline btn-sm">
+                                    View Details →
+                                </a>
+                                {% if order.status == 'Delivered' %}
+                                    <a href="{{ url_for('customer_restaurant_details', restaurant_id=order.restaurant_id) }}" class="btn btn-soft btn-sm">
+                                        Rate Food
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="icon">📦</div>
+                <h3>No orders yet</h3>
+                <p style="margin-bottom:20px;">Once you place an order, you'll be able to track every step right here.</p>
+                <a href="{{ url_for('restaurants_list') }}" class="btn btn-primary">Order Your First Meal →</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
