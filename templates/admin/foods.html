@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRAVORA | Food Management</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #080B09;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #B8FF00;
+            font-size: 26px;
+        }
+
+        a {
+            color: #B8FF00;
+            text-decoration: none;
+            border: 1px solid #B8FF00;
+            padding: 10px 16px;
+            border-radius: 8px;
+        }
+
+        .summary {
+            background: #111A13;
+            border: 1px solid #294329;
+            padding: 22px;
+            border-radius: 12px;
+            width: 230px;
+            margin-bottom: 25px;
+        }
+
+        .summary h2 {
+            color: #B8FF00;
+            font-size: 32px;
+        }
+
+        input {
+            width: 100%;
+            max-width: 450px;
+            padding: 13px;
+            margin-bottom: 22px;
+            background: #111A13;
+            border: 1px solid #34502A;
+            border-radius: 8px;
+            color: white;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: #111A13;
+            border: 1px solid #294329;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 800px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #263326;
+        }
+
+        th {
+            color: #B8FF00;
+            background: #172119;
+        }
+
+        tr:hover {
+            background: #19251B;
+        }
+
+        .available {
+            color: #B8FF00;
+            font-weight: 600;
+        }
+
+        .unavailable {
+            color: #ff7777;
+            font-weight: 600;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #aaa;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>FOOD MANAGEMENT</h1>
+        <a href="{{ url_for('admin_dashboard') }}">← Dashboard</a>
+    </div>
+
+    <div class="summary">
+        <p>Total Food Items</p>
+        <h2>{{ foods|length }}</h2>
+    </div>
+
+    <input
+        type="text"
+        id="foodSearch"
+        placeholder="Search food or restaurant..."
+        onkeyup="searchFoods()"
+    >
+
+    <div class="table-container">
+        <table id="foodTable">
+            <thead>
+                <tr>
+                    <th>Food ID</th>
+                    <th>Food Name</th>
+                    <th>Description</th>
+                    <th>Restaurant</th>
+                    <th>Price</th>
+                    <th>Availability</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for food in foods %}
+                <tr>
+                    <td>{{ food["item_id"] }}</td>
+                    <td>{{ food["name"] }}</td>
+                    <td>{{ food["description"] or "N/A" }}</td>
+                    <td>{{ food["restaurant_name"] or "Unknown" }}</td>
+                    <td>₹{{ "%.2f"|format(food["price"]) }}</td>
+
+                    <td>
+                        {% if food["available"] %}
+                            <span class="available">Available</span>
+                        {% else %}
+                            <span class="unavailable">Unavailable</span>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="6" class="empty">
+                        No food items available.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        function searchFoods() {
+            const value = document
+                .getElementById("foodSearch")
+                .value.toLowerCase();
+
+            document.querySelectorAll(
+                "#foodTable tbody tr"
+            ).forEach(row => {
+                row.style.display =
+                    row.innerText.toLowerCase().includes(value)
+                    ? ""
+                    : "none";
+            });
+        }
+    </script>
+
+</body>
+</html>

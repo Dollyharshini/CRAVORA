@@ -1,0 +1,518 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders | CRAVORA</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080B09;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 22px 7%;
+            border-bottom: 1px solid rgba(184,255,0,.2);
+        }
+
+        .logo {
+            color: #B8FF00;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            margin-left: 25px;
+            font-size: 14px;
+        }
+
+        .nav-links a:hover {
+            color: #B8FF00;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 55px auto;
+        }
+
+        h1 {
+            font-size: 35px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #9AA39B;
+            margin-bottom: 35px;
+        }
+
+        .order-card {
+            background: #101612;
+            border: 1px solid rgba(184,255,0,.2);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+            transition: .3s;
+        }
+
+        .order-card:hover {
+            border-color: #B8FF00;
+            box-shadow: 0 0 20px rgba(184,255,0,.08);
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #273027;
+            padding-bottom: 17px;
+            margin-bottom: 18px;
+        }
+
+        .order-id {
+            color: #B8FF00;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            background: rgba(184,255,0,.12);
+            color: #B8FF00;
+            border: 1px solid rgba(184,255,0,.3);
+            padding: 7px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .order-info {
+            color: #B8C0B9;
+            font-size: 14px;
+            line-height: 2;
+            overflow-wrap: anywhere;
+        }
+
+        .items-title {
+            color: white;
+            margin-top: 18px;
+            margin-bottom: 10px;
+        }
+
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            color: #C9D1CA;
+            padding: 8px 0;
+            border-bottom: 1px solid #202A22;
+            font-size: 14px;
+        }
+
+        .total {
+            color: #B8FF00;
+            font-weight: 700;
+            font-size: 18px;
+            margin-top: 18px;
+            text-align: right;
+        }
+
+        .tracking-title {
+            color: #B8FF00;
+            font-size: 19px;
+            margin: 28px 0 20px;
+        }
+
+        .tracking {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .track-step {
+            text-align: center;
+            position: relative;
+        }
+
+        .track-circle {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #273027;
+            color: #899389;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .track-step.active .track-circle {
+            background: #B8FF00;
+            color: #080B09;
+            box-shadow: 0 0 15px rgba(184,255,0,.35);
+        }
+
+        .track-label {
+            color: #879087;
+            font-size: 11px;
+        }
+
+        .track-step.active .track-label {
+            color: #B8FF00;
+        }
+
+        .rejected {
+            color: #ff6666;
+            background: rgba(255,70,70,.1);
+            border: 1px solid rgba(255,70,70,.3);
+            border-radius: 10px;
+            padding: 14px;
+            margin-top: 15px;
+        }
+
+        .delivery-box {
+            background: #0B120D;
+            border: 1px solid rgba(184,255,0,.2);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .delivery-box h3 {
+            color: #B8FF00;
+            margin-bottom: 12px;
+            font-size: 17px;
+        }
+
+        .delivery-box p {
+            color: #C2CBC3;
+            font-size: 14px;
+            line-height: 2;
+            overflow-wrap: anywhere;
+        }
+
+        .map {
+            width: 100%;
+            height: 300px;
+            margin-top: 18px;
+            border-radius: 12px;
+            background: #172019;
+            z-index: 1;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 65px 20px;
+            background: #101612;
+            border: 1px solid rgba(184,255,0,.2);
+            border-radius: 16px;
+        }
+
+        .empty h2 {
+            color: #B8FF00;
+            margin-bottom: 12px;
+        }
+
+        .empty p {
+            color: #9AA39B;
+            margin-bottom: 22px;
+        }
+
+        .shop-btn {
+            display: inline-block;
+            background: #B8FF00;
+            color: #080B09;
+            padding: 12px 25px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .shop-btn:hover {
+            box-shadow: 0 0 18px rgba(184,255,0,.4);
+        }
+
+        @media(max-width: 650px) {
+            nav {
+                padding: 18px 5%;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .nav-links a {
+                margin-left: 12px;
+                font-size: 12px;
+            }
+
+            .container {
+                margin: 35px auto;
+            }
+
+            h1 {
+                font-size: 27px;
+            }
+
+            .order-card {
+                padding: 17px;
+            }
+
+            .tracking {
+                gap: 3px;
+            }
+
+            .track-label {
+                font-size: 9px;
+            }
+
+            .track-circle {
+                width: 29px;
+                height: 29px;
+                font-size: 11px;
+            }
+
+            .map {
+                height: 240px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <div class="logo">CRAVORA</div>
+
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/customer/cart">Cart</a>
+        <a href="/customer/logout">Logout</a>
+    </div>
+</nav>
+
+<main class="container">
+
+    <h1>MY ORDERS</h1>
+    <p class="subtitle">Track your orders and enjoy every bite.</p>
+
+    {% if orders %}
+        {% for order in orders %}
+
+        {% set status = order["status"]|default("Placed")|string %}
+        {% set status_lower = status|lower %}
+
+        <section class="order-card">
+
+            <div class="order-header">
+                <div>
+                    <p class="order-id">
+                        Order #{{ order["order_id"] }}
+                    </p>
+
+                    <p class="order-info">
+                        Ordered: {{ order["created_at"]|default("N/A") }}
+                    </p>
+                </div>
+
+                <span class="status">{{ status }}</span>
+            </div>
+
+            <div class="order-info">
+                <p><strong>Delivery Address:</strong>
+                    {{ order["delivery_address"]|default("Not available") }}
+                </p>
+            </div>
+
+            <h3 class="items-title">Your Food Items</h3>
+
+            {% set items = order["items"] %}
+
+            {% if items is string %}
+                {% set items = items|from_json if false else [] %}
+            {% endif %}
+
+            {% if items %}
+                {% for item in items %}
+                <div class="food-item">
+                    <span>
+                        {{ item["name"]|default(item["food_name"]|default("Food item")) }}
+                        × {{ item["quantity"]|default(1) }}
+                    </span>
+
+                    <span>
+                        ₹{{ item["price"]|default(0) }}
+                    </span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="order-info">Order item details unavailable.</p>
+            {% endif %}
+
+            <div class="total">
+                Total: ₹{{ order["total_amount"]|default(0) }}
+            </div>
+
+            <h3 class="tracking-title">ORDER TRACKING</h3>
+
+            {% if status_lower == "rejected" %}
+
+                <div class="rejected">
+                    Your order has been rejected by the restaurant.
+                </div>
+
+            {% else %}
+
+                {% set stages = ["Placed", "Accepted", "Preparing", "Out for Delivery", "Delivered"] %}
+
+                {% if status_lower == "delivered" %}
+                    {% set current_stage = 4 %}
+                {% elif status_lower == "out for delivery" %}
+                    {% set current_stage = 3 %}
+                {% elif status_lower == "preparing" %}
+                    {% set current_stage = 2 %}
+                {% elif status_lower == "accepted" %}
+                    {% set current_stage = 1 %}
+                {% else %}
+                    {% set current_stage = 0 %}
+                {% endif %}
+
+                <div class="tracking">
+
+                    {% for stage in stages %}
+                    <div class="track-step {% if loop.index0 <= current_stage %}active{% endif %}">
+                        <div class="track-circle">
+                            {% if loop.index0 <= current_stage %}
+                                ✓
+                            {% else %}
+                                {{ loop.index }}
+                            {% endif %}
+                        </div>
+
+                        <div class="track-label">{{ stage }}</div>
+                    </div>
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+            {% if status_lower in ["accepted", "preparing", "out for delivery", "delivered"] %}
+
+            <div class="delivery-box">
+
+                <h3>DELIVERY INFORMATION</h3>
+
+                <p>
+                    <strong>Delivery Partner:</strong>
+                    {{ order["delivery_partner_name"]|default("Not assigned yet", true) }}
+                </p>
+
+                <p>
+                    <strong>Contact:</strong>
+                    {{ order["delivery_partner_phone"]|default("Not available", true) }}
+                </p>
+
+                <p>
+                    <strong>Estimated Delivery:</strong>
+                    {{ order["estimated_delivery_time"]|default("Will be updated soon", true) }}
+                </p>
+
+                {% if status_lower == "out for delivery" and order["delivery_latitude"] is not none and order["delivery_longitude"] is not none %}
+
+                    <p style="margin-top:12px;color:#B8FF00;">
+                        Delivery partner's latest shared location:
+                    </p>
+
+                    <div
+                        class="map"
+                        id="map-{{ loop.index }}"
+                        data-lat="{{ order['delivery_latitude'] }}"
+                        data-lng="{{ order['delivery_longitude'] }}">
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty">
+            <h2>No Orders Yet!</h2>
+            <p>Your delicious journey starts with your first order.</p>
+            <a href="/" class="shop-btn">Explore Restaurants</a>
+        </div>
+
+    {% endif %}
+
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.querySelectorAll(".map").forEach(function (element) {
+
+        const lat = Number(element.dataset.lat);
+        const lng = Number(element.dataset.lng);
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            return;
+        }
+
+        if (typeof L === "undefined") {
+            element.innerHTML =
+                "<p style='padding:20px;color:white'>Map service unavailable.</p>";
+            return;
+        }
+
+        const map = L.map(element).setView([lat, lng], 15);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(map);
+
+        L.marker([lat, lng])
+            .addTo(map)
+            .bindPopup("Delivery partner's latest shared location")
+            .openPopup();
+
+    });
+
+    setTimeout(function () {
+        window.location.reload();
+    }, 10000);
+
+});
+</script>
+
+</body>
+</html>

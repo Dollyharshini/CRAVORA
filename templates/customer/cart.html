@@ -1,0 +1,396 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CRAVORA | Your Cart</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080B09;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 22px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(184,255,0,0.15);
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            color: #B8FF00;
+            font-size: 25px;
+            letter-spacing: 2px;
+        }
+
+        header a {
+            color: #B8FF00;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1050px;
+            margin: 55px auto;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #B8FF00;
+            margin-bottom: 12px;
+            font-size: 30px;
+        }
+
+        .subtitle {
+            color: #999;
+            margin-bottom: 35px;
+        }
+
+        .cart-layout {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 25px;
+        }
+
+        .cart-items,
+        .summary {
+            background: #111713;
+            border: 1px solid rgba(184,255,0,0.15);
+            border-radius: 18px;
+            padding: 25px;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 20px 0;
+            border-bottom: 1px solid #263027;
+        }
+
+        .food-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .food-price {
+            color: #B8FF00;
+            margin-top: 7px;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .quantity-controls button {
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 7px;
+            background: #B8FF00;
+            color: #080B09;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .remove-button {
+            background: transparent !important;
+            color: #ff6464 !important;
+            width: auto !important;
+            margin-left: 8px;
+        }
+
+        .summary h2 {
+            color: #B8FF00;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 19px;
+            margin-bottom: 25px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 18px 0;
+            color: #bbb;
+        }
+
+        .grand-total {
+            border-top: 1px solid #354034;
+            padding-top: 20px;
+            color: #B8FF00;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .checkout-button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 25px;
+            background: #B8FF00;
+            color: #080B09;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .checkout-button:hover {
+            box-shadow: 0 0 22px rgba(184,255,0,0.4);
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 55px 15px;
+            color: #aaa;
+        }
+
+        .empty-cart h2 {
+            color: #B8FF00;
+            margin-bottom: 15px;
+        }
+
+        .continue-button {
+            display: inline-block;
+            margin-top: 20px;
+            color: #080B09;
+            background: #B8FF00;
+            padding: 12px 22px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @media (max-width: 750px) {
+
+            .cart-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .cart-item {
+                flex-wrap: wrap;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">CRAVORA</div>
+        <a href="/">← Continue Shopping</a>
+    </header>
+
+    <main class="container">
+
+        <h1>YOUR CART 🛒</h1>
+
+        <p class="subtitle">
+            Your cravings are just one step away.
+        </p>
+
+        <div id="cart-content"></div>
+
+    </main>
+
+    <script>
+
+        function getCart() {
+
+            try {
+                const cart = JSON.parse(
+                    localStorage.getItem("cravora_cart") || "[]"
+                );
+
+                return Array.isArray(cart) ? cart : [];
+
+            } catch {
+                return [];
+            }
+        }
+
+
+        function saveCart(cart) {
+
+            localStorage.setItem(
+                "cravora_cart",
+                JSON.stringify(cart)
+            );
+
+            renderCart();
+        }
+
+
+        function changeQuantity(index, change) {
+
+            const cart = getCart();
+
+            if (!cart[index]) return;
+
+            cart[index].quantity += change;
+
+            if (cart[index].quantity <= 0) {
+                cart.splice(index, 1);
+            }
+
+            saveCart(cart);
+        }
+
+
+        function removeItem(index) {
+
+            const cart = getCart();
+
+            cart.splice(index, 1);
+
+            saveCart(cart);
+        }
+
+
+        function renderCart() {
+
+            const cart = getCart();
+
+            const content = document.getElementById("cart-content");
+
+            if (cart.length === 0) {
+
+                content.innerHTML = `
+                    <div class="empty-cart">
+                        <h2>Your cart is empty!</h2>
+                        <p>Looks like you haven't added anything delicious yet.</p>
+                        <a href="/" class="continue-button">
+                            Explore Food
+                        </a>
+                    </div>
+                `;
+
+                return;
+            }
+
+            let subtotal = 0;
+
+            const itemsHTML = cart.map((item, index) => {
+
+                const itemTotal = item.price * item.quantity;
+
+                subtotal += itemTotal;
+
+                return `
+                    <div class="cart-item">
+
+                        <div>
+                            <div class="food-name">${escapeHTML(item.name)}</div>
+
+                            <div class="food-price">
+                                ₹${Number(item.price).toFixed(2)}
+                            </div>
+                        </div>
+
+                        <div class="quantity-controls">
+
+                            <button onclick="changeQuantity(${index}, -1)">−</button>
+
+                            <span>${item.quantity}</span>
+
+                            <button onclick="changeQuantity(${index}, 1)">+</button>
+
+                            <button class="remove-button"
+                                onclick="removeItem(${index})">
+                                Remove
+                            </button>
+
+                        </div>
+
+                    </div>
+                `;
+
+            }).join("");
+
+            content.innerHTML = `
+                <div class="cart-layout">
+
+                    <section class="cart-items">
+                        ${itemsHTML}
+                    </section>
+
+                    <section class="summary">
+
+                        <h2>ORDER SUMMARY</h2>
+
+                        <div class="summary-row">
+                            <span>Subtotal</span>
+                            <span>₹${subtotal.toFixed(2)}</span>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Delivery Fee</span>
+                            <span>Calculated at checkout</span>
+                        </div>
+
+                        <div class="summary-row grand-total">
+                            <span>Food Total</span>
+                            <span>₹${subtotal.toFixed(2)}</span>
+                        </div>
+
+                        <a href="/customer/checkout"
+                           class="checkout-button">
+                            PROCEED TO CHECKOUT →
+                        </a>
+
+                    </section>
+
+                </div>
+            `;
+        }
+
+
+        function escapeHTML(value) {
+
+            return String(value).replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        }
+
+
+        document.addEventListener("DOMContentLoaded", renderCart);
+
+    </script>
+
+</body>
+</html>

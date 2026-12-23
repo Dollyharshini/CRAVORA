@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CRAVORA | Admin Login</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: #080B09;
+            color: white;
+            font-family: Poppins, sans-serif;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 430px;
+            padding: 40px;
+            background: #101712;
+            border: 1px solid #245638;
+            border-radius: 22px;
+            box-shadow: 0 0 35px rgba(184,255,0,.12);
+        }
+
+        .logo {
+            font-family: Orbitron, sans-serif;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .logo span {
+            color: #B8FF00;
+        }
+
+        h2 {
+            text-align: center;
+            margin: 20px 0 8px;
+        }
+
+        .subtitle {
+            color: #A6B0A8;
+            text-align: center;
+            font-size: 13px;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin: 16px 0 7px;
+            font-size: 13px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            background: #080B09;
+            border: 1px solid #34513D;
+            border-radius: 9px;
+            color: white;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #B8FF00;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 25px;
+            background: #B8FF00;
+            color: #080B09;
+            border: none;
+            border-radius: 9px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .message {
+            color: #B8FF00;
+            text-align: center;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        .back {
+            display: block;
+            text-align: center;
+            margin-top: 22px;
+            color: #B8FF00;
+            text-decoration: none;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-box">
+
+        <div class="logo">CRA<span>VORA</span></div>
+
+        <h2>Administrator Login</h2>
+
+        <p class="subtitle">
+            Access and manage the CRAVORA platform.
+        </p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="message">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('admin_login') }}">
+
+            <label for="username">Admin Username</label>
+            <input type="text"
+                   id="username"
+                   name="username"
+                   placeholder="Enter admin username"
+                   required>
+
+            <label for="password">Password</label>
+            <input type="password"
+                   id="password"
+                   name="password"
+                   placeholder="Enter admin password"
+                   required>
+
+            <button type="submit">ADMIN SIGN IN →</button>
+
+        </form>
+
+        <a href="{{ url_for('home') }}" class="back">
+            ← Back to CRAVORA
+        </a>
+
+    </div>
+
+</body>
+</html>
