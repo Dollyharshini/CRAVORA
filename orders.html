@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CRAVORA | Restaurant Orders</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #050807;
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 22px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0b1410;
+            border-bottom: 1px solid #183d29;
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 25px;
+            color: #c8ff00;
+            letter-spacing: 3px;
+        }
+
+        nav {
+            display: flex;
+            gap: 25px;
+        }
+
+        nav a {
+            color: #ddd;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        nav a:hover {
+            color: #c8ff00;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 45px auto;
+        }
+
+        .heading {
+            margin-bottom: 30px;
+        }
+
+        .heading h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #c8ff00;
+            font-size: 30px;
+        }
+
+        .heading p {
+            color: #999;
+            margin-top: 10px;
+        }
+
+        .flash {
+            padding: 13px;
+            margin-bottom: 20px;
+            border: 1px solid #c8ff00;
+            background: #142116;
+            color: #d9ff70;
+            border-radius: 8px;
+        }
+
+        .orders {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 22px;
+        }
+
+        .order-card {
+            background: linear-gradient(145deg, #101b15, #080d0a);
+            border: 1px solid #245335;
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 0 18px rgba(150, 255, 0, 0.06);
+            transition: 0.3s;
+        }
+
+        .order-card:hover {
+            transform: translateY(-5px);
+            border-color: #c8ff00;
+            box-shadow: 0 0 25px rgba(200, 255, 0, 0.13);
+        }
+
+        .order-card h2 {
+            color: #c8ff00;
+            font-size: 18px;
+            margin-bottom: 14px;
+        }
+
+        .order-card p {
+            color: #ccc;
+            font-size: 13px;
+            margin: 9px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            background: #203b25;
+            color: #c8ff00;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 12px;
+        }
+
+        .order-items {
+            margin-top: 15px;
+            padding: 12px;
+            background: #080f0b;
+            border-radius: 9px;
+            font-size: 13px;
+            color: #ddd;
+        }
+
+        .order-items li {
+            margin: 7px 0 7px 18px;
+        }
+
+        form {
+            margin-top: 18px;
+        }
+
+        select,
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: #101b15;
+            color: white;
+            border: 1px solid #396b43;
+            border-radius: 8px;
+            font-family: inherit;
+        }
+
+        input::placeholder {
+            color: #999;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #c8ff00;
+            box-shadow: 0 0 8px rgba(200, 255, 0, 0.15);
+        }
+
+        input[type="datetime-local"] {
+            color-scheme: dark;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #c8ff00;
+            color: #071006;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        button:hover {
+            background: #e0ff66;
+            box-shadow: 0 0 15px rgba(200, 255, 0, 0.35);
+        }
+
+        .delivery-section {
+            margin-top: 22px;
+            padding: 16px;
+            background: #0a130e;
+            border: 1px solid #396b43;
+            border-radius: 12px;
+        }
+
+        .delivery-section h3 {
+            color: #c8ff00;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .delivery-section .help-text {
+            color: #999;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .delivery-details
