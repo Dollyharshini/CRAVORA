@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {% extends "base.html" %}
 {% block title %}{{ restaurant.name }} | CRAVORA{% endblock %}
 
@@ -183,3 +184,183 @@
     }
 </script>
 {% endblock %}
+=======
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRAVORA | Restaurant Management</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080B09;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            padding: 35px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #B8FF00;
+            font-size: 27px;
+        }
+
+        .back {
+            color: #B8FF00;
+            text-decoration: none;
+            border: 1px solid #B8FF00;
+            padding: 10px 18px;
+            border-radius: 8px;
+        }
+
+        .summary {
+            background: #111A13;
+            border: 1px solid #294329;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            max-width: 300px;
+        }
+
+        .summary h2 {
+            color: #B8FF00;
+            font-size: 32px;
+        }
+
+        .search {
+            width: 100%;
+            max-width: 450px;
+            padding: 14px;
+            background: #111A13;
+            border: 1px solid #34502A;
+            border-radius: 9px;
+            color: white;
+            margin-bottom: 25px;
+            outline: none;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: #111A13;
+            border: 1px solid #294329;
+            border-radius: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        th, td {
+            padding: 17px;
+            text-align: left;
+            border-bottom: 1px solid #263326;
+        }
+
+        th {
+            color: #B8FF00;
+            background: #172119;
+        }
+
+        tr:hover {
+            background: #19251B;
+        }
+
+        .empty {
+            text-align: center;
+            color: #aaa;
+            padding: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>RESTAURANT MANAGEMENT</h1>
+        <a href="{{ url_for('admin_dashboard') }}" class="back">
+            ← Dashboard
+        </a>
+    </div>
+
+    <div class="summary">
+        <p>Total Restaurants</p>
+        <h2>{{ restaurants|length }}</h2>
+    </div>
+
+    <input
+        type="text"
+        class="search"
+        id="restaurantSearch"
+        placeholder="Search restaurants..."
+        onkeyup="searchRestaurants()"
+    >
+
+    <div class="table-container">
+        <table id="restaurantTable">
+            <thead>
+                <tr>
+                    <th>Restaurant ID</th>
+                    <th>Restaurant Name</th>
+                    <th>Email Address</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for restaurant in restaurants %}
+                <tr>
+                    <td>{{ restaurant["restaurant_id"] }}</td>
+                    <td>{{ restaurant["name"] }}</td>
+                    <td>{{ restaurant["email"] }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="empty">
+                        No restaurants registered yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        function searchRestaurants() {
+            const input = document.getElementById("restaurantSearch");
+            const filter = input.value.toLowerCase();
+            const rows = document.querySelectorAll(
+                "#restaurantTable tbody tr"
+            );
+
+            rows.forEach(row => {
+                row.style.display =
+                    row.innerText.toLowerCase().includes(filter)
+                    ? ""
+                    : "none";
+            });
+        }
+    </script>
+
+</body>
+</html>
+>>>>>>> 32537899a07012276e701166729eb8b7f5a75b79

@@ -1,177 +1,396 @@
-{% extends "base.html" %}
-{% block title %}Your Cart | CRAVORA{% endblock %}
 
-{% block content %}
-<section class="page-hero">
-    <div class="container">
-        <h1>Your Cart</h1>
-        <p id="cart-restaurant-subtitle">
-            {% if cart.restaurant_name %}
-                Ordering from <strong style="color:#FDBA74;">{{ cart.restaurant_name }}</strong>
-            {% else %}
-                Review your selected dishes before checkout.
-            {% endif %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CRAVORA | Your Cart</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080B09;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 22px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(184,255,0,0.15);
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            color: #B8FF00;
+            font-size: 25px;
+            letter-spacing: 2px;
+        }
+
+        header a {
+            color: #B8FF00;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1050px;
+            margin: 55px auto;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #B8FF00;
+            margin-bottom: 12px;
+            font-size: 30px;
+        }
+
+        .subtitle {
+            color: #999;
+            margin-bottom: 35px;
+        }
+
+        .cart-layout {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 25px;
+        }
+
+        .cart-items,
+        .summary {
+            background: #111713;
+            border: 1px solid rgba(184,255,0,0.15);
+            border-radius: 18px;
+            padding: 25px;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 20px 0;
+            border-bottom: 1px solid #263027;
+        }
+
+        .food-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .food-price {
+            color: #B8FF00;
+            margin-top: 7px;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .quantity-controls button {
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 7px;
+            background: #B8FF00;
+            color: #080B09;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .remove-button {
+            background: transparent !important;
+            color: #ff6464 !important;
+            width: auto !important;
+            margin-left: 8px;
+        }
+
+        .summary h2 {
+            color: #B8FF00;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 19px;
+            margin-bottom: 25px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 18px 0;
+            color: #bbb;
+        }
+
+        .grand-total {
+            border-top: 1px solid #354034;
+            padding-top: 20px;
+            color: #B8FF00;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .checkout-button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 25px;
+            background: #B8FF00;
+            color: #080B09;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .checkout-button:hover {
+            box-shadow: 0 0 22px rgba(184,255,0,0.4);
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 55px 15px;
+            color: #aaa;
+        }
+
+        .empty-cart h2 {
+            color: #B8FF00;
+            margin-bottom: 15px;
+        }
+
+        .continue-button {
+            display: inline-block;
+            margin-top: 20px;
+            color: #080B09;
+            background: #B8FF00;
+            padding: 12px 22px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @media (max-width: 750px) {
+
+            .cart-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .cart-item {
+                flex-wrap: wrap;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">CRAVORA</div>
+        <a href="/">← Continue Shopping</a>
+    </header>
+
+    <main class="container">
+
+        <h1>YOUR CART 🛒</h1>
+
+        <p class="subtitle">
+            Your cravings are just one step away.
         </p>
-    </div>
-</section>
 
-<section class="page-body">
-    <div class="container" id="cart-root">
-        {% if cart["items"] %}
-            <div class="two-col">
-                <section class="card" id="cart-items-card">
-                    <h2>Order Items (<span id="cart-count-heading">{{ cart.item_count }}</span>)</h2>
-                    <div id="cart-items-list">
-                        {% for item in cart["items"] %}
-                            <div class="cart-item" data-item-id="{{ item.item_id }}">
-                                <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:180px;">
-                                    {% if item.image %}
-                                        <img src="{{ item.image }}" alt="{{ item.name }}" class="cart-thumb">
-                                    {% else %}
-                                        <div class="cart-thumb" style="display:flex;align-items:center;justify-content:center;font-size:24px;">🍽️</div>
-                                    {% endif %}
-                                    <div>
-                                        <span class="veg-badge {{ 'veg' if item.is_veg else 'nonveg' }}" style="margin-bottom:4px;">
-                                            <span class="veg-dot"></span> {{ 'Veg' if item.is_veg else 'Non-Veg' }}
-                                        </span>
-                                        <div style="font-weight:600;color:var(--charcoal);">{{ item.name }}</div>
-                                        <div style="font-size:13px;color:var(--text-muted);">₹{{ "%.2f"|format(item.price) }} each</div>
-                                        {% if not item.available %}
-                                            <div style="font-size:12px;color:var(--nonveg);font-weight:600;">Currently unavailable</div>
-                                        {% endif %}
-                                    </div>
-                                </div>
+        <div id="cart-content"></div>
 
-                                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-                                    <div class="qty-box">
-                                        <button type="button" class="qty-btn" onclick="changeQty('{{ item.item_id }}', {{ item.quantity - 1 }})">−</button>
-                                        <strong style="min-width:20px;text-align:center;font-size:14px;">{{ item.quantity }}</strong>
-                                        <button type="button" class="qty-btn" onclick="changeQty('{{ item.item_id }}', {{ item.quantity + 1 }})">+</button>
-                                    </div>
-                                    <strong style="min-width:78px;text-align:right;">₹{{ "%.2f"|format(item.subtotal) }}</strong>
-                                    <button type="button" class="btn btn-danger btn-sm" onclick="removeItem('{{ item.item_id }}')">Remove</button>
-                                </div>
+    </main>
+
+    <script>
+
+        function getCart() {
+
+            try {
+                const cart = JSON.parse(
+                    localStorage.getItem("cravora_cart") || "[]"
+                );
+
+                return Array.isArray(cart) ? cart : [];
+
+            } catch {
+                return [];
+            }
+        }
+
+
+        function saveCart(cart) {
+
+            localStorage.setItem(
+                "cravora_cart",
+                JSON.stringify(cart)
+            );
+
+            renderCart();
+        }
+
+
+        function changeQuantity(index, change) {
+
+            const cart = getCart();
+
+            if (!cart[index]) return;
+
+            cart[index].quantity += change;
+
+            if (cart[index].quantity <= 0) {
+                cart.splice(index, 1);
+            }
+
+            saveCart(cart);
+        }
+
+
+        function removeItem(index) {
+
+            const cart = getCart();
+
+            cart.splice(index, 1);
+
+            saveCart(cart);
+        }
+
+
+        function renderCart() {
+
+            const cart = getCart();
+
+            const content = document.getElementById("cart-content");
+
+            if (cart.length === 0) {
+
+                content.innerHTML = `
+                    <div class="empty-cart">
+                        <h2>Your cart is empty!</h2>
+                        <p>Looks like you haven't added anything delicious yet.</p>
+                        <a href="/" class="continue-button">
+                            Explore Food
+                        </a>
+                    </div>
+                `;
+
+                return;
+            }
+
+            let subtotal = 0;
+
+            const itemsHTML = cart.map((item, index) => {
+
+                const itemTotal = item.price * item.quantity;
+
+                subtotal += itemTotal;
+
+                return `
+                    <div class="cart-item">
+
+                        <div>
+                            <div class="food-name">${escapeHTML(item.name)}</div>
+
+                            <div class="food-price">
+                                ₹${Number(item.price).toFixed(2)}
                             </div>
-                        {% endfor %}
+                        </div>
+
+                        <div class="quantity-controls">
+
+                            <button onclick="changeQuantity(${index}, -1)">−</button>
+
+                            <span>${item.quantity}</span>
+
+                            <button onclick="changeQuantity(${index}, 1)">+</button>
+
+                            <button class="remove-button"
+                                onclick="removeItem(${index})">
+                                Remove
+                            </button>
+
+                        </div>
+
                     </div>
-                </section>
+                `;
 
-                <aside class="card" id="cart-summary-card">
-                    <h3>Bill Summary</h3>
+            }).join("");
 
-                    <div id="free-delivery-banner" style="background:var(--orange-soft);color:var(--orange);padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:600;margin-bottom:14px;">
-                        {% if cart.free_delivery_gap > 0 %}
-                            Add ₹{{ "%.2f"|format(cart.free_delivery_gap) }} more for FREE delivery!
-                        {% else %}
-                            🎉 You unlocked FREE delivery!
-                        {% endif %}
-                    </div>
+            content.innerHTML = `
+                <div class="cart-layout">
 
-                    <div style="display:flex;gap:8px;margin-bottom:14px;">
-                        <input type="text" id="promo-input" class="form-control" value="{{ cart.promo_code }}" placeholder="Promo code (e.g. CRAVE20)" style="text-transform:uppercase;">
-                        <button type="button" class="btn btn-dark btn-sm" onclick="applyPromo()">Apply</button>
-                    </div>
-                    <p id="promo-msg" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
-                        {% if cart.promo_code %}
-                            Applied: <strong>{{ cart.promo_code }}</strong>
-                            <button type="button" onclick="clearPromo()" style="background:none;border:none;color:var(--nonveg);cursor:pointer;font-size:12px;margin-left:6px;">Remove</button>
-                        {% else %}
-                            Try CRAVE20, WELCOME50, or FREEDEL
-                        {% endif %}
-                    </p>
+                    <section class="cart-items">
+                        ${itemsHTML}
+                    </section>
 
-                    <div class="summary-row"><span>Subtotal</span><span id="sum-subtotal">₹{{ "%.2f"|format(cart.subtotal) }}</span></div>
-                    <div class="summary-row"><span>Delivery Fee</span><span id="sum-delivery">{{ 'FREE' if cart.delivery_fee == 0 else '₹' ~ '%.2f'|format(cart.delivery_fee) }}</span></div>
-                    <div class="summary-row"><span>Taxes (5% GST)</span><span id="sum-tax">₹{{ "%.2f"|format(cart.tax_amount) }}</span></div>
-                    <div class="summary-row discount" id="sum-discount-row" {% if cart.discount_amount == 0 %}style="display:none;"{% endif %}>
-                        <span>Promo Discount</span>
-                        <span id="sum-discount">−₹{{ "%.2f"|format(cart.discount_amount) }}</span>
-                    </div>
+                    <section class="summary">
 
-                    <div class="summary-total">
-                        <span>Total</span>
-                        <span id="sum-total">₹{{ "%.2f"|format(cart.total_amount) }}</span>
-                    </div>
+                        <h2>ORDER SUMMARY</h2>
 
-                    <a href="{{ url_for('customer_checkout') }}" class="btn btn-primary btn-block" style="margin-top:20px;">
-                        Proceed to Checkout →
-                    </a>
-                    <a href="{{ url_for('customer_restaurant_details', restaurant_id=cart.restaurant_id) }}" class="btn btn-outline btn-block" style="margin-top:10px;">
-                        + Add More Items
-                    </a>
-                </aside>
-            </div>
-        {% else %}
-            <div class="empty-state">
-                <div class="icon">🛒</div>
-                <h3>Your cart is empty</h3>
-                <p style="margin-bottom:20px;">Explore top restaurants and add delicious dishes to get started.</p>
-                <a href="{{ url_for('restaurants_list') }}" class="btn btn-primary">Explore Restaurants →</a>
-            </div>
-        {% endif %}
-    </div>
-</section>
-{% endblock %}
+                        <div class="summary-row">
+                            <span>Subtotal</span>
+                            <span>₹${subtotal.toFixed(2)}</span>
+                        </div>
 
-{% block extra_js %}
-<script>
-    async function changeQty(itemId, qty) {
-        const resp = await fetch("/api/cart/update", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "X-CSRF-Token": getCsrfToken(),
-            },
-            body: JSON.stringify({ item_id: itemId, quantity: qty }),
-        });
-        if (resp.ok) {
-            window.location.reload();
-        } else {
-            showToast("Unable to update quantity.", true);
+                        <div class="summary-row">
+                            <span>Delivery Fee</span>
+                            <span>Calculated at checkout</span>
+                        </div>
+
+                        <div class="summary-row grand-total">
+                            <span>Food Total</span>
+                            <span>₹${subtotal.toFixed(2)}</span>
+                        </div>
+
+                        <a href="/customer/checkout"
+                           class="checkout-button">
+                            PROCEED TO CHECKOUT →
+                        </a>
+
+                    </section>
+
+                </div>
+            `;
         }
-    }
 
-    async function removeItem(itemId) {
-        const resp = await fetch("/api/cart/remove", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "X-CSRF-Token": getCsrfToken(),
-            },
-            body: JSON.stringify({ item_id: itemId }),
-        });
-        if (resp.ok) {
-            window.location.reload();
-        } else {
-            showToast("Unable to remove item.", true);
+
+        function escapeHTML(value) {
+
+            return String(value).replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
         }
-    }
 
-    async function applyPromo() {
-        const code = document.getElementById("promo-input").value.trim().toUpperCase();
-        const resp = await fetch("/api/cart/promo", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "X-CSRF-Token": getCsrfToken(),
-            },
-            body: JSON.stringify({ promo_code: code }),
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-            showToast(data.error || "Invalid promo code.", true);
-            return;
-        }
-        showToast(data.message);
-        setTimeout(() => window.location.reload(), 400);
-    }
 
-    function clearPromo() {
-        document.getElementById("promo-input").value = "";
-        applyPromo();
-    }
-</script>
-{% endblock %}
+        document.addEventListener("DOMContentLoaded", renderCart);
+
+    </script>
+
+</body>
+</html>

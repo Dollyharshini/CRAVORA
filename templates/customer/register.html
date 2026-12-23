@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {% extends "base.html" %}
 {% block title %}Create Account | CRAVORA{% endblock %}
 
@@ -46,3 +47,193 @@
     </div>
 </div>
 {% endblock %}
+=======
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CRAVORA | Create Account</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            background: #080B09;
+            color: white;
+            font-family: Poppins, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .register-container {
+            width: 100%;
+            max-width: 460px;
+            padding: 38px;
+            background: #101712;
+            border: 1px solid #245638;
+            border-radius: 22px;
+            box-shadow: 0 0 35px rgba(184,255,0,.12);
+        }
+
+        .register-logo {
+            font-family: Orbitron, sans-serif;
+            font-size: 28px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .register-logo span {
+            color: #B8FF00;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #A6B0A8;
+            text-align: center;
+            font-size: 13px;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 7px;
+            font-size: 13px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            background: #080B09;
+            border: 1px solid #34513D;
+            border-radius: 9px;
+            color: white;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #B8FF00;
+        }
+
+        .register-button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 24px;
+            border: none;
+            border-radius: 9px;
+            background: #B8FF00;
+            color: #080B09;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 22px;
+            color: #A6B0A8;
+            font-size: 13px;
+        }
+
+        .login-link a,
+        .back-link {
+            color: #B8FF00;
+            text-decoration: none;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 18px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="register-container">
+
+        <div class="register-logo">CRA<span>VORA</span></div>
+
+        <h2>Create Your Account</h2>
+
+{% with messages = get_flashed_messages() %}
+    {% for message in messages %}
+        <p style="color:#B8FF00; text-align:center; font-size:13px; margin:12px 0;">
+            {{ message }}
+        </p>
+    {% endfor %}
+{% endwith %}
+
+
+        <p class="subtitle">
+            Join CRAVORA and discover extraordinary flavours.
+        </p>
+
+        <form method="POST" action="{{ url_for('customer_register') }}">
+
+            <label for="name">Full Name</label>
+            <input type="text"
+                   id="name"
+                   name="name"
+                   placeholder="Enter your full name"
+                   maxlength="80"
+                   required>
+
+            <label for="email">Email Address</label>
+            <input type="email"
+                   id="email"
+                   name="email"
+                   placeholder="Enter your email"
+                   maxlength="254"
+                   required>
+
+            <label for="password">Create Password</label>
+            <input type="password"
+                   id="password"
+                   name="password"
+                   placeholder="At least 8 characters"
+                   minlength="8"
+                   required>
+
+            <label for="confirm_password">Confirm Password</label>
+            <input type="password"
+                   id="confirm_password"
+                   name="confirm_password"
+                   placeholder="Re-enter your password"
+                   minlength="8"
+                   required>
+
+            <button type="submit" class="register-button">
+                CREATE ACCOUNT →
+            </button>
+
+        </form>
+
+        <div class="login-link">
+            Already have an account?
+            <a href="{{ url_for('customer_login') }}">Login</a>
+        </div>
+
+        <a href="{{ url_for('home') }}" class="back-link">
+            ← Back to Home
+        </a>
+
+    </div>
+
+</body>
+</html>
+>>>>>>> 32537899a07012276e701166729eb8b7f5a75b79

@@ -1,181 +1,332 @@
+
+from backend.database import get_db_connection
 from datetime import datetime, timezone
-import secrets
+import uuid
+import json
 
-from backend.dynamodb import get_storage
-from backend.sns import (
-    send_order_placed_notification,
-    send_order_status_notification,
-)
 
-STATUS_FLOW = ("Placed", "Accepted", "Preparing", "Out for Delivery", "Delivered")
-
-ALLOWED_STATUS_TRANSITIONS = {
-    "Placed": ("Accepted", "Rejected"),
-    "Accepted": ("Preparing", "Rejected"),
-    "Preparing": ("Out for Delivery",),
-    "Out for Delivery": ("Delivered",),
-    "Delivered": (),
-    "Rejected": (),
-}
-
+# ========================================
+# CREATE ORDERS TABLE + UPDATE OLD DATABASE
+# ========================================
 
 def initialize_orders_table():
-    pass
+
+    connection = get_db_connection()
+
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS orders (
+            order_id TEXT PRIMARY KEY,
+            customer_id TEXT NOT NULL,
+            restaurant_id TEXT NOT NULL,
+            items TEXT NOT NULL,
+            total_amount REAL NOT NULL,
+            delivery_address TEXT NOT NULL,
+            status TEXT DEFAULT 'Placed',
+            created_at TEXT NOT NULL,
+            delivery_partner_name TEXT,
+            delivery_partner_phone TEXT,
+            estimated_delivery_time TEXT,
+            delivery_latitude REAL,
+            delivery_longitude REAL,
+            location_updated_at TEXT
+        )
+    """)
+
+    # Add new columns to an existing database safely
+    existing_columns = [
+        row["name"]
+        for row in connection.execute(
+            "PRAGMA table_info(orders)"
+        ).fetchall()
+    ]
+
+    new_columns = {
+        "delivery_partner_name": "TEXT",
+        "delivery_partner_phone": "TEXT",
+        "estimated_delivery_time": "TEXT",
+        "delivery_latitude": "REAL",
+        "delivery_longitude": "REAL",
+        "location_updated_at": "TEXT"
+    }
+
+    for column, data_type in new_columns.items():
+
+        if column not in existing_columns:
+            connection.execute(
+                f"ALTER TABLE orders ADD COLUMN {column} {data_type}"
+            )
+
+    connection.commit()
+    connection.close()
 
 
-def generate_order_id():
-    return f"CRV-{secrets.token_hex(4).upper()}"
+# ========================================
+# PLACE CUSTOMER ORDER
+# ========================================
 
+def place_order(customer_id, restaurant_id, items, total_amount, address):
 
-def place_order(
-    customer_id,
-    restaurant_id,
-    items,
-    total_amount,
-    address,
-    subtotal=None,
-    delivery_fee=0.0,
-    tax_amount=0.0,
-    discount_amount=0.0,
-    promo_code="",
-    restaurant_name="",
-):
+    initialize_orders_table()
+
     order = {
-        "order_id": generate_order_id(),
+        "order_id": str(uuid.uuid4()),
         "customer_id": customer_id,
         "restaurant_id": restaurant_id,
         "items": items,
-        "subtotal": round(float(subtotal if subtotal is not None else total_amount), 2),
-        "delivery_fee": round(float(delivery_fee), 2),
-        "tax_amount": round(float(tax_amount), 2),
-        "discount_amount": round(float(discount_amount), 2),
-        "promo_code": promo_code or "",
-        "total_amount": round(float(total_amount), 2),
+        "total_amount": float(total_amount),
         "delivery_address": address,
         "status": "Placed",
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
     }
-    get_storage().create_order(order)
 
-    try:
-        send_order_placed_notification(
-            order["order_id"],
+    connection = get_db_connection()
+
+    connection.execute("""
+        INSERT INTO orders (
+            order_id,
             customer_id,
-            restaurant_name or "CRAVORA",
-            order["total_amount"],
+            restaurant_id,
+            items,
+            total_amount,
+            delivery_address,
+            status,
+            created_at
         )
-    except Exception:
-        pass
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        order["order_id"],
+        order["customer_id"],
+        order["restaurant_id"],
+        json.dumps(order["items"]),
+        order["total_amount"],
+        order["delivery_address"],
+        order["status"],
+        order["created_at"]
+    ))
+
+    connection.commit()
+    connection.close()
 
     return order
 
 
-def get_order_by_id(order_id):
-    return get_storage().get_order_by_id(order_id)
-
+# ========================================
+# GET CUSTOMER ORDERS
+# ========================================
 
 def get_customer_orders(customer_id):
-    return get_storage().list_orders(customer_id=customer_id)
+
+    initialize_orders_table()
+
+    connection = get_db_connection()
+
+    rows = connection.execute("""
+        SELECT *
+        FROM orders
+        WHERE customer_id = ?
+        ORDER BY created_at DESC
+    """, (customer_id,)).fetchall()
+
+    connection.close()
+
+    result = []
+
+    for row in rows:
+
+        order = dict(row)
+        order["items"] = json.loads(order["items"])
+
+        result.append(order)
+
+    return result
 
 
-def get_customer_order_by_id(order_id, customer_id):
-    order = get_storage().get_order_by_id(order_id)
-    if not order or order.get("customer_id") != customer_id:
-        return None
-    return order
-
+# ========================================
+# GET RESTAURANT ORDERS
+# ========================================
 
 def get_restaurant_orders(restaurant_id):
-    return get_storage().list_orders(restaurant_id=restaurant_id)
+
+    initialize_orders_table()
+
+    connection = get_db_connection()
+
+    rows = connection.execute("""
+        SELECT *
+        FROM orders
+        WHERE restaurant_id = ?
+        ORDER BY created_at DESC
+    """, (restaurant_id,)).fetchall()
+
+    connection.close()
+
+    result = []
+
+    for row in rows:
+
+        order = dict(row)
+        order["items"] = json.loads(order["items"])
+
+        result.append(order)
+
+    return result
 
 
-def get_all_orders():
-    return get_storage().list_orders()
+# ========================================
+# UPDATE ORDER STATUS
+# ========================================
 
+def update_order_status(order_id, restaurant_id, status):
 
-def get_next_allowed_statuses(current_status):
-    return ALLOWED_STATUS_TRANSITIONS.get(current_status, ())
+    allowed_statuses = [
+        "Accepted",
+        "Preparing",
+        "Out for Delivery",
+        "Delivered",
+        "Rejected"
+    ]
 
-
-def update_order_status(order_id, restaurant_id, new_status, is_admin=False):
-    storage = get_storage()
-    order = storage.get_order_by_id(order_id)
-    if not order:
+    if status not in allowed_statuses:
         return False
-    if not is_admin and order.get("restaurant_id") != restaurant_id:
-        return False
 
-    allowed_next = ALLOWED_STATUS_TRANSITIONS.get(order.get("status"), ())
-    if new_status not in allowed_next:
-        return False
+    initialize_orders_table()
 
-    updated = storage.update_order(
-        order_id,
-        {"status": new_status},
-        restaurant_id=None if is_admin else restaurant_id,
-    )
-    if updated:
-        try:
-            send_order_status_notification(
-                order_id,
-                order["customer_id"],
-                new_status,
-                order.get("restaurant_name", ""),
-            )
-        except Exception:
-            pass
+    connection = get_db_connection()
+
+    result = connection.execute("""
+        UPDATE orders
+        SET status = ?
+        WHERE order_id = ?
+        AND restaurant_id = ?
+    """, (status, order_id, restaurant_id))
+
+    connection.commit()
+
+    updated = result.rowcount > 0
+
+    connection.close()
+
     return updated
 
 
+# ========================================
+# UPDATE DELIVERY PARTNER DETAILS
+# ========================================
+
 def update_delivery_partner(
-    order_id, restaurant_id, partner_name, partner_phone,
-    estimated_delivery_time, is_admin=False
+    order_id,
+    restaurant_id,
+    partner_name,
+    partner_phone,
+    estimated_delivery_time
 ):
-    order = get_storage().get_order_by_id(order_id)
-    if not order:
-        return False
-    if not is_admin and order.get("restaurant_id") != restaurant_id:
-        return False
-    if order.get("status") not in ("Accepted", "Preparing", "Out for Delivery"):
-        return False
 
-    return get_storage().update_order(
+    initialize_orders_table()
+
+    connection = get_db_connection()
+
+    result = connection.execute("""
+        UPDATE orders
+        SET
+            delivery_partner_name = ?,
+            delivery_partner_phone = ?,
+            estimated_delivery_time = ?
+        WHERE order_id = ?
+        AND restaurant_id = ?
+        AND status IN ('Accepted', 'Preparing', 'Out for Delivery')
+    """, (
+        partner_name,
+        partner_phone,
+        estimated_delivery_time,
         order_id,
-        {
-            "delivery_partner_name": partner_name,
-            "delivery_partner_phone": partner_phone,
-            "estimated_delivery_time": estimated_delivery_time,
-        },
-        restaurant_id=None if is_admin else restaurant_id,
-    )
+        restaurant_id
+    ))
+
+    connection.commit()
+
+    updated = result.rowcount > 0
+
+    connection.close()
+
+    return updated
 
 
-def update_delivery_location(order_id, restaurant_id, latitude, longitude):
+# ========================================
+# UPDATE DELIVERY PARTNER GPS LOCATION
+# ========================================
+
+def update_delivery_location(
+    order_id,
+    restaurant_id,
+    latitude,
+    longitude
+):
+
+    initialize_orders_table()
+
+    # Validate GPS coordinates
     try:
         latitude = float(latitude)
         longitude = float(longitude)
     except (TypeError, ValueError):
         return False
 
-    if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
+    if not (-90 <= latitude <= 90):
         return False
 
-    order = get_storage().get_order_by_id(order_id)
-    if not order or order.get("restaurant_id") != restaurant_id:
-        return False
-    if order.get("status") != "Out for Delivery":
+    if not (-180 <= longitude <= 180):
         return False
 
-    return get_storage().update_order(
+    connection = get_db_connection()
+
+    result = connection.execute("""
+        UPDATE orders
+        SET
+            delivery_latitude = ?,
+            delivery_longitude = ?,
+            location_updated_at = ?
+        WHERE order_id = ?
+        AND restaurant_id = ?
+        AND status = 'Out for Delivery'
+    """, (
+        latitude,
+        longitude,
+        datetime.now(timezone.utc).isoformat(),
         order_id,
-        {
-            "delivery_latitude": latitude,
-            "delivery_longitude": longitude,
-            "location_updated_at": datetime.now(timezone.utc).isoformat(),
-        },
-        restaurant_id=restaurant_id,
-    )
+        restaurant_id
+    ))
 
+    connection.commit()
+
+    updated = result.rowcount > 0
+
+    connection.close()
+
+    return updated
+
+
+# ========================================
+# CHECK CUSTOMER COMPLETED ORDER
+# ========================================
 
 def has_customer_completed_order(customer_id, restaurant_id):
-    return get_storage().has_delivered_order(customer_id, restaurant_id)
+
+    initialize_orders_table()
+
+    connection = get_db_connection()
+
+    order = connection.execute("""
+        SELECT order_id
+        FROM orders
+        WHERE customer_id = ?
+        AND restaurant_id = ?
+        AND status = 'Delivered'
+        LIMIT 1
+    """, (
+        customer_id,
+        restaurant_id
+    )).fetchone()
+
+    connection.close()
+
+    return order is not None

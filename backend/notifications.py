@@ -1,31 +1,32 @@
-"""Compatibility wrapper exposing AWS SNS notification helpers."""
+import boto3
+import os
 
-from backend.sns import (
-    create_notification,
-    get_all_notifications,
-    get_customer_notifications,
-    get_unread_count,
-    mark_all_notifications_read,
-    mark_notification_read,
-    send_order_placed_notification,
-    send_order_status_notification,
-)
+AWS_REGION = os.environ.get("AWS_REGION", "ap-south-1")
+SNS_TOPIC_ARN = os.environ.get("SNS_TOPIC_ARN")
 
 
-def send_order_notification(order_id, customer_id, restaurant_name="", total_amount=0.0):
-    return send_order_placed_notification(
-        order_id, customer_id, restaurant_name or "CRAVORA", float(total_amount)
+def send_order_notification(order_id, customer_id):
+
+    if not SNS_TOPIC_ARN:
+        print("SNS is not configured yet.")
+        return False
+
+    sns = boto3.client(
+        "sns",
+        region_name=AWS_REGION
     )
 
+    message = (
+        f"New CRAVORA order received!\n"
+        f"Order ID: {order_id}\n"
+        f"Customer ID: {customer_id}\n"
+        f"Status: Placed"
+    )
 
-__all__ = [
-    "create_notification",
-    "get_all_notifications",
-    "get_customer_notifications",
-    "get_unread_count",
-    "mark_all_notifications_read",
-    "mark_notification_read",
-    "send_order_notification",
-    "send_order_placed_notification",
-    "send_order_status_notification",
-]
+    sns.publish(
+        TopicArn=SNS_TOPIC_ARN,
+        Subject="CRAVORA - New Order",
+        Message=message
+    )
+
+    return True

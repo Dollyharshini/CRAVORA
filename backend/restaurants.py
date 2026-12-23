@@ -1,160 +1,401 @@
-from datetime import datetime, timezone
+
+from backend.database import get_db_connection
 import uuid
-from werkzeug.security import generate_password_hash
 
-from backend.dynamodb import get_storage
 
+# ========================================
+# CREATE MENU TABLE
+# ========================================
 
 def initialize_menu_table():
-    pass
 
+    connection = get_db_connection()
+
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS menu (
+            item_id TEXT PRIMARY KEY,
+            restaurant_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            description TEXT,
+            price REAL NOT NULL,
+            image TEXT,
+            available INTEGER DEFAULT 1
+        )
+    """)
+
+    connection.commit()
+    connection.close()
+
+
+# ========================================
+# GET ALL RESTAURANTS
+# ========================================
+
+def get_all_restaurants():
+
+    connection = get_db_connection()
+
+    restaurants = connection.execute("""
+        SELECT restaurant_id, name, email
+        FROM restaurants
+    """).fetchall()
+
+    connection.close()
+
+    return [dict(restaurant) for restaurant in restaurants]
+
+
+# ========================================
+# GET RESTAURANT DETAILS
+# ========================================
+
+def get_restaurant_details(restaurant_id):
+
+    connection = get_db_connection()
+
+    restaurant = connection.execute("""
+        SELECT restaurant_id, name, email
+        FROM restaurants
+        WHERE restaurant_id = ?
+    """, (restaurant_id,)).fetchone()
+
+    connection.close()
+
+    return dict(restaurant) if restaurant else None
+
+
+# ========================================
+# GET RESTAURANT MENU
+# ========================================
+
+def get_restaurant_menu(restaurant_id):
+
+    initialize_menu_table()
+
+    connection = get_db_connection()
+
+    menu_items = connection.execute("""
+        SELECT *
+        FROM menu
+        WHERE restaurant_id = ?
+        ORDER BY name
+    """, (restaurant_id,)).fetchall()
+
+    connection.close()
+
+    return [dict(item) for item in menu_items]
+
+
+# ========================================
+# GET AVAILABLE FOOD ITEMS
+# ========================================
+
+def get_available_restaurant_menu(restaurant_id):
+
+    initialize_menu_table()
+
+    connection = get_db_connection()
+
+    menu_items = connection.execute("""
+        SELECT *
+        FROM menu
+        WHERE restaurant_id = ?
+        AND available = 1
+        ORDER BY name
+    """, (restaurant_id,)).fetchall()
+
+    connection.close()
+
+    return [dict(item) for item in menu_items]
+
+
+# ========================================
+# ADD FOOD ITEM
+# ========================================
+
+def add_menu_item(restaurant_id, name, description, price, image=""):
+
+    if not name.strip() or float(price) <= 0:
+        return None
+
+    initialize_menu_table()
+
+    item = {
+        "item_id": str(uuid.uuid4()),
+        "restaurant_id": restaurant_id,
+        "name": name.strip(),
+        "description": description.strip(),
+        "price": float(price),
+        "image": image.strip()
+    }
+
+    connection = get_db_connection()
+
+    connection.execute("""
+        INSERT INTO menu
+        (item_id, restaurant_id, name, description, price, image)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (
+        item["item_id"],
+        item["restaurant_id"],
+        item["name"],
+        item["description"],
+        item["price"],
+        item["image"]
+    ))
+
+    connection.commit()
+    connection.close()
+
+    return item
+
+
+# ========================================
+# UPDATE FOOD ITEM
+# ========================================
+
+def update_menu_item(
+    item_id, restaurant_id, name, description, price, image=""
+):
+
+    if not name.strip() or float(price) <= 0:
+        return False
+
+    connection = get_db_connection()
+
+    result = connection.execute("""
+        UPDATE menu
+        SET name = ?,
+            description = ?,
+            price = ?,
+            image = ?
+        WHERE item_id = ?
+        AND restaurant_id = ?
+    """, (
+        name.strip(),
+        description.strip(),
+        float(price),
+        image.strip(),
+        item_id,
+        restaurant_id
+    ))
+
+    connection.commit()
+    updated = result.rowcount > 0
+    connection.close()
+
+    return updated
+
+
+# ========================================
+# DELETE FOOD ITEM
+# ========================================
+
+def delete_menu_item(item_id, restaurant_id):
+
+    connection = get_db_connection()
+
+    result = connection.execute("""
+        DELETE FROM menu
+        WHERE item_id = ?
+        AND restaurant_id = ?
+    """, (item_id, restaurant_id))
+
+    connection.commit()
+    deleted = result.rowcount > 0
+    connection.close()
+
+    return deleted
+
+
+# ========================================
+# CHANGE FOOD AVAILABILITY
+# ========================================
+
+def update_menu_availability(item_id, restaurant_id, available):
+
+    connection = get_db_connection()
+
+    result = connection.execute("""
+        UPDATE menu
+        SET available = ?
+        WHERE item_id = ?
+        AND restaurant_id = ?
+    """, (1 if available else 0, item_id, restaurant_id))
+
+    connection.commit()
+    updated = result.rowcount > 0
+    connection.close()
+
+    return updated
+
+
+# ========================================
+# INITIALIZE RESTAURANT REVIEWS TABLE
+# ========================================
 
 def initialize_reviews_table():
-    pass
+
+    connection = get_db_connection()
+
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS restaurant_reviews (
+            review_id TEXT PRIMARY KEY,
+            restaurant_id TEXT NOT NULL,
+            customer_id TEXT NOT NULL,
+            customer_name TEXT NOT NULL,
+            rating INTEGER NOT NULL,
+            comment TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(restaurant_id, customer_id)
+        )
+    """)
+
+    connection.commit()
+    connection.close()
 
 
-def _strip_private(restaurant, include_email=False):
-    if not restaurant:
-        return None
-    data = dict(restaurant)
-    data.pop("password", None)
-    if not include_email:
-        data.pop("email", None)
-    return data
+# ========================================
+# ADD OR UPDATE RESTAURANT REVIEW
+# ========================================
 
+def add_restaurant_review(
+    restaurant_id,
+    customer_id,
+    customer_name,
+    rating,
+    comment
+):
 
-def get_all_restaurants(include_email=False, active_only=True):
-    rows = get_storage().list_restaurants(active_only=active_only)
-    return [_strip_private(r, include_email=include_email) for r in rows]
+    initialize_reviews_table()
 
-
-def search_restaurants(query="", cuisine="", min_rating=0.0, veg_only=False, sort_by="rating"):
-    restaurants = get_all_restaurants(include_email=False, active_only=True)
-    q = (query or "").strip().lower()
-    c = (cuisine or "").strip().lower()
-
-    filtered = []
-    for r in restaurants:
-        if q:
-            haystack = f"{r.get('name', '')} {r.get('cuisine', '')} {r.get('description', '')}".lower()
-            if q not in haystack:
-                continue
-        if c and c != "all":
-            if c.replace("-", " ") not in (r.get("cuisine", "").lower().replace("-", " ")):
-                continue
-        if min_rating and float(r.get("rating", 0)) < float(min_rating):
-            continue
-        if veg_only and not r.get("is_pure_veg"):
-            continue
-        filtered.append(r)
-
-    if sort_by == "name":
-        filtered.sort(key=lambda x: x.get("name", "").lower())
-    elif sort_by == "delivery":
-        filtered.sort(key=lambda x: x.get("delivery_time", "99"))
-    else:
-        filtered.sort(key=lambda x: (-float(x.get("rating", 0)), x.get("name", "").lower()))
-    return filtered
-
-
-def get_cuisine_list():
-    restaurants = get_all_restaurants(include_email=False, active_only=True)
-    cuisines = sorted({r.get("cuisine", "Indian") for r in restaurants if r.get("cuisine")})
-    return cuisines
-
-
-def get_restaurant_details(restaurant_id, include_email=False):
-    rest = get_storage().get_restaurant_by_id(restaurant_id)
-    return _strip_private(rest, include_email=include_email)
-
-
-def create_restaurant_admin(name, email, password, cuisine="Indian", description="", address="", delivery_time="25-35 min", rating=4.5, is_pure_veg=False, image=""):
-    storage = get_storage()
-    if storage.get_restaurant_by_email(email.strip().lower()):
-        return None
-    rest = {
-        "restaurant_id": str(uuid.uuid4()),
-        "name": name.strip(),
-        "email": email.strip().lower(),
-        "password": generate_password_hash(password),
-        "cuisine": cuisine.strip() or "Indian",
-        "description": description.strip(),
-        "address": address.strip(),
-        "delivery_time": delivery_time.strip() or "25-35 min",
-        "rating": max(1.0, min(5.0, float(rating))),
-        "is_pure_veg": 1 if is_pure_veg else 0,
-        "image": image.strip(),
-        "is_active": 1,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    }
-    storage.create_restaurant(rest)
-    return _strip_private(rest, include_email=True)
-
-
-def update_restaurant_admin(restaurant_id, updates):
-    return get_storage().update_restaurant(restaurant_id, updates)
-
-
-def delete_restaurant_admin(restaurant_id):
-    return get_storage().delete_restaurant(restaurant_id)
-
-
-def get_public_platform_counts():
-    storage = get_storage()
-    rests = storage.list_restaurants(active_only=True)
-    foods = storage.list_menu_items(available_only=True)
-    return {
-        "total_restaurants": len(rests),
-        "total_foods": len(foods),
-    }
-
-
-# ================= REVIEWS =================
-
-def add_restaurant_review(restaurant_id, customer_id, customer_name, rating, comment):
     try:
+
         rating = int(rating)
+
+        if rating < 1 or rating > 5:
+            return False
+
+        comment = comment.strip()
+
+        if not comment or len(comment) > 1000:
+            return False
+
+        connection = get_db_connection()
+
+        restaurant = connection.execute("""
+            SELECT restaurant_id
+            FROM restaurants
+            WHERE restaurant_id = ?
+        """, (restaurant_id,)).fetchone()
+
+        if not restaurant:
+            connection.close()
+            return False
+
+        existing_review = connection.execute("""
+            SELECT review_id
+            FROM restaurant_reviews
+            WHERE restaurant_id = ?
+            AND customer_id = ?
+        """, (restaurant_id, customer_id)).fetchone()
+
+        if existing_review:
+
+            connection.execute("""
+                UPDATE restaurant_reviews
+                SET rating = ?,
+                    comment = ?,
+                    created_at = CURRENT_TIMESTAMP
+                WHERE restaurant_id = ?
+                AND customer_id = ?
+            """, (
+                rating,
+                comment,
+                restaurant_id,
+                customer_id
+            ))
+
+        else:
+
+            connection.execute("""
+                INSERT INTO restaurant_reviews (
+                    review_id,
+                    restaurant_id,
+                    customer_id,
+                    customer_name,
+                    rating,
+                    comment,
+                    created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            """, (
+                str(uuid.uuid4()),
+                restaurant_id,
+                customer_id,
+                customer_name,
+                rating,
+                comment
+            ))
+
+        connection.commit()
+        connection.close()
+
+        return True
+
     except (ValueError, TypeError):
+
         return False
 
-    if rating < 1 or rating > 5:
-        return False
 
-    comment = (comment or "").strip()
-    if not comment or len(comment) > 1000:
-        return False
-
-    storage = get_storage()
-    if not storage.get_restaurant_by_id(restaurant_id):
-        return False
-
-    return storage.upsert_review({
-        "review_id": str(uuid.uuid4()),
-        "restaurant_id": restaurant_id,
-        "customer_id": customer_id,
-        "customer_name": (customer_name or "Customer").strip()[:80],
-        "rating": rating,
-        "comment": comment,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    })
-
+# ========================================
+# GET RESTAURANT REVIEWS
+# ========================================
 
 def get_restaurant_reviews(restaurant_id):
-    return get_storage().list_reviews(restaurant_id=restaurant_id)
 
+    initialize_reviews_table()
+
+    connection = get_db_connection()
+
+    reviews = connection.execute("""
+        SELECT
+            review_id,
+            customer_name,
+            rating,
+            comment,
+            created_at
+        FROM restaurant_reviews
+        WHERE restaurant_id = ?
+        ORDER BY created_at DESC
+    """, (restaurant_id,)).fetchall()
+
+    connection.close()
+
+    return [dict(review) for review in reviews]
+
+
+# ========================================
+# GET RESTAURANT AVERAGE RATING
+# ========================================
 
 def get_restaurant_rating(restaurant_id):
-    return get_storage().get_restaurant_rating_stats(restaurant_id)
 
+    initialize_reviews_table()
 
-# Re-export menu helpers for backward compatibility
-from backend.menu import (  # noqa: E402, F401
-    add_menu_item,
-    delete_menu_item,
-    get_all_available_menu_items,
-    get_available_restaurant_menu,
-    get_menu_items_by_ids,
-    get_restaurant_menu,
-    update_menu_availability,
-    update_menu_item,
-)
+    connection = get_db_connection()
+
+    result = connection.execute("""
+        SELECT
+            COUNT(*) AS total_reviews,
+            COALESCE(AVG(rating), 0) AS average_rating
+        FROM restaurant_reviews
+        WHERE restaurant_id = ?
+    """, (restaurant_id,)).fetchone()
+
+    connection.close()
+
+    return {
+        "total_reviews": result["total_reviews"],
+        "average_rating": round(result["average_rating"], 1)
+    }
